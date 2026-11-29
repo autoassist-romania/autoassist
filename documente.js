@@ -765,17 +765,17 @@ function renderDocCards(){
     var img=!!localStorage.getItem('doc_img_'+d.k), z=_docZile(d.exp), badge='';
     if(z!==null){ var col=z<0?'var(--red)':z<=60?'var(--amber)':'var(--green)'; badge='<div style="font-size:12px;font-weight:700;color:'+col+';margin-top:4px">'+(z<0?'Expirat de '+(-z)+' zile':d.expLabel+': '+new Date(d.exp).toLocaleDateString('ro-RO')+' ('+z+' zile)')+'</div>'; }
     var status=d.has||img?'<span style="font-size:11px;font-weight:700;color:var(--green)">✅ Salvat'+(img?' · cu poză':'')+'</span>':'<span style="font-size:11px;font-weight:700;color:var(--t3)">Neadăugat încă</span>';
-    return '<div class="card" style="margin:0;padding:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:26px">'+d.ic+'</div><div><div style="font-weight:800;font-size:14px">'+d.nm+'</div>'+status+'</div></div>'
-      +'<div style="font-size:12px;color:var(--t2);min-height:16px;word-break:break-word">'+(d.line||'Adaugă documentul ca să-l ai la îndemână')+'</div>'+badge
-      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'
+    return '<div class="card" style="margin:0;padding:10px 12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">'+d.ic+'</div><div><div style="font-weight:800;font-size:14px">'+d.nm+'</div>'+status+'</div></div>'
+      +'<div style="font-size:12px;color:var(--t2);word-break:break-word">'+(d.line||'')+'</div>'+badge
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
       +((d.has||img)
-        ? '<button class="btn btn-primary btn-sm" onclick="docCardView(\''+d.k+'\')">👁️ Vezi '+d.vezi+'</button><button class="btn btn-ghost btn-sm" onclick="docCardEdit(\''+d.k+'\')">✏️ Editează</button><button class="btn btn-sm" style="background:rgba(255,80,80,0.1);color:var(--red);border:1px solid rgba(255,80,80,0.3)" onclick="docCardDelete(\''+d.k+'\')">🗑️ Șterge</button>'+(img?'<button class="btn btn-ghost btn-sm" onclick="downloadDocImg(\''+d.k+'\')">⬇️</button>':'')
+        ? '<button class="btn btn-primary btn-sm" onclick="docCardView(\''+d.k+'\')">👁️ Vezi</button><button class="btn btn-ghost btn-sm" onclick="docCardEdit(\''+d.k+'\')">✏️</button><button class="btn btn-sm" style="background:rgba(255,80,80,0.1);color:var(--red);border:1px solid rgba(255,80,80,0.3)" onclick="docCardDelete(\''+d.k+'\')">🗑️ Șterge</button>'+(img?'<button class="btn btn-ghost btn-sm" onclick="downloadDocImg(\''+d.k+'\')">⬇️</button>':'')
         : '<button class="btn btn-primary btn-sm" onclick="docCardEdit(\''+d.k+'\')">➕ Adaugă</button>')
       +'</div></div>';
   }).join('');
-  h+='<div class="card" style="margin:0;padding:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:26px">📁</div><div><div style="font-weight:800;font-size:14px">Alte documente</div><span style="font-size:11px;font-weight:700;color:'+(alt.length?'var(--green)':'var(--t3)')+'">'+(alt.length?'✅ '+alt.length+' salvate':'Neadăugat încă')+'</span></div></div>'
+  h+='<div class="card" style="margin:0;padding:10px 12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">📁</div><div><div style="font-weight:800;font-size:14px">Alte documente</div><span style="font-size:11px;font-weight:700;color:'+(alt.length?'var(--green)':'var(--t3)')+'">'+(alt.length?'✅ '+alt.length+' salvate':'Neadăugat încă')+'</span></div></div>'
     +'<div style="font-size:12px;color:var(--t2);min-height:16px">Polițe, contracte, facturi, alte fișiere</div>'
-    +'<div style="display:flex;gap:6px;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="docCardEdit(\'altele\')">'+(alt.length?'✏️ Gestionează':'➕ Adaugă')+'</button></div></div>';
+    +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="docCardEdit(\'altele\')">'+(alt.length?'✏️ Gestionează':'➕ Adaugă')+'</button></div></div>';
   if(box._h!==h){ box.innerHTML=h; box._h=h; }
 }
 function docCardEdit(k){
@@ -880,23 +880,23 @@ function _udRowCardBtns(r,mine){
 function udRender(){
   var anchor=document.getElementById('docpers-cards'); if(!anchor) return;
   var box=document.getElementById('docpers-multi');
-  if(!box){ box=document.createElement('div'); box.id='docpers-multi'; anchor.parentNode.insertBefore(box,anchor); }
+  if(!box){ box=document.createElement('div'); box.id='docpers-multi'; anchor.parentNode.insertBefore(box,anchor.nextSibling); }
   var uid=_udUid(), carsL=_udCars(), mine=_udRows.filter(function(r){return r.owner_id===uid;}), h='';
   if(!uid){ box.innerHTML=''; box._h=''; return; }
   var admin=_udIsAdmin();
-  h+='<div style="font-weight:800;font-size:15px;margin:4px 0 8px">📄 Taloane pe mașini</div>';
+  h+='<div style="font-weight:800;font-size:14px;margin:2px 0 6px">📄 Taloane pe mașini</div>';
   if(!carsL.length){
     h+='<div class="card" style="margin:0 0 14px;padding:14px;font-size:13px;color:var(--t2)">Nu ai nicio mașină în garaj. Adaugă o mașină și apoi îi poți atașa talonul aici.</div>';
   } else {
-    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:18px">';
+    h+='<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">';
     carsL.forEach(function(c){
       var t=mine.find(function(r){return r.kind==='talon' && String(r.car_id)===String(c.id);});
-      var line=t?(((t.data['tal-marca']||'')+' '+(t.data['tal-model']||'')).trim()+(t.data['tal-vin']?' · VIN '+t.data['tal-vin']:'')):'Talonul nu e adăugat încă';
-      h+='<div class="card" style="margin:0;padding:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:26px">📄</div><div><div style="font-weight:800;font-size:14px">'+_udEsc(((c.plate||'')+' '+(c.brand||'')+' '+(c.model||'')).trim()||'Mașină')+'</div>'
-        +(t?'<span style="font-size:11px;font-weight:700;color:var(--green)">✅ Talon salvat'+(t.file_path?' · cu poză':'')+'</span>':'<span style="font-size:11px;font-weight:700;color:var(--t3)">Neadăugat încă</span>')+'</div></div>'
-        +'<div style="font-size:12px;color:var(--t2);min-height:16px;word-break:break-word">'+_udEsc(line)+'</div>'
-        +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'
-        +(t?_udRowCardBtns(t,true):'<button class="btn btn-primary btn-sm" onclick="udEditTalon('+c.id+')">➕ Adaugă talon</button><button class="btn btn-ghost btn-sm" onclick="udGoCar('+c.id+')">🚗 Vezi mașina</button>')
+      var nm=_udEsc(((c.plate||'')+' '+(c.brand||'')+' '+(c.model||'')).trim()||'Mașină');
+      h+='<div class="card" style="margin:0;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-size:20px">📄</div>'
+        +'<div style="flex:1;min-width:150px"><div style="font-weight:800;font-size:13px">'+nm+'</div>'
+        +(t?'<span style="font-size:11px;font-weight:700;color:var(--green)">✅ Talon salvat'+(t.file_path?' · cu poză':'')+'</span>':'<span style="font-size:11px;color:var(--t3)">Talon neadăugat</span>')+'</div>'
+        +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
+        +(t?_udRowCardBtns(t,true):'<button class="btn btn-primary btn-sm" onclick="udEditTalon('+c.id+')">➕ Adaugă talon</button><button class="btn btn-ghost btn-sm" onclick="udGoCar('+c.id+')">🚗</button>')
         +'</div></div>';
     });
     h+='</div>';
