@@ -83,7 +83,7 @@
 <link rel="stylesheet" href="style.css">
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<style>.aa-btnrow{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:10px}.aa-bigbtn{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%!important;min-height:46px;padding:9px 8px!important;font-size:14px!important;font-weight:700;white-space:nowrap;line-height:1.2;text-align:center;box-sizing:border-box}</style>
+<style>@media(max-width:768px){.btn-sm{min-height:40px;padding:9px 14px!important;font-size:13px!important}}.aa-btnrow{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:10px}.aa-bigbtn{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%!important;min-height:46px;padding:9px 8px!important;font-size:14px!important;font-weight:700;white-space:nowrap;line-height:1.2;text-align:center;box-sizing:border-box}</style>
 </head>
 <body>
 
@@ -620,7 +620,7 @@
   <!-- INFO SECURITATE -->
   <div style="padding:12px 16px;background:rgba(79,125,255,0.08);border:1px solid rgba(79,125,255,0.2);border-radius:var(--r);margin-bottom:12px;font-size:11px;color:var(--t2);display:flex;gap:8px;align-items:center">
     <span style="font-size:16px">🔒</span>
-    <span>Documentele sunt stocate <strong style="color:var(--t1)">criptat</strong> în contul tău Supabase și nu sunt accesibile nimănui altcuiva. Datele extrase se completează automat în formulare când ai nevoie. <strong style="color:var(--t1)">În flotă:</strong> fiecare șofer vede doar actele lui, administratorul vede actele tuturor șoferilor din flotă. Poți șterge oricând documentele tale (inclusiv pozele). <span style="opacity:.5;font-size:10px">· v28.11-x</span></span>
+    <span>Documentele sunt stocate <strong style="color:var(--t1)">criptat</strong> în contul tău Supabase și nu sunt accesibile nimănui altcuiva. Datele extrase se completează automat în formulare când ai nevoie. <strong style="color:var(--t1)">În flotă:</strong> fiecare șofer vede doar actele lui, administratorul vede actele tuturor șoferilor din flotă. Poți șterge oricând documentele tale (inclusiv pozele). <span style="opacity:.5;font-size:10px">· v28.11-y</span></span>
   </div>
 
   <div id="docpers-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;min-height:96px"></div>
@@ -1183,7 +1183,8 @@
         <label class="fl">📸 Fotografii mașină <span style="color:var(--t3);font-weight:400">(max 9)</span></label>
         <div id="vanz-galerie-garaj" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px"></div>
         <input type="file" accept="image/*" multiple id="vanz-foto-input" style="display:none" onchange="vanzFotoPreview(this)">
-        <button type="button" class="btn btn-ghost btn-sm btn-full" onclick="document.getElementById('vanz-foto-input').dataset.slot='';document.getElementById('vanz-foto-input').click()" style="font-size:12px">✏️ Editează imagini</button>
+        <input type="file" accept="image/*" capture="environment" id="vanz-foto-cam" style="display:none" onchange="vanzFotoPreview(this)">
+        <div class="aa-btnrow"><button type="button" class="btn btn-primary aa-bigbtn" onclick="document.getElementById('vanz-foto-cam').click()">📷 Fă poză</button><button type="button" id="vanz-foto-btn" class="btn btn-ghost aa-bigbtn" style="border:1px dashed var(--b1)" onclick="document.getElementById('vanz-foto-input').dataset.slot='';document.getElementById('vanz-foto-input').click()">🖼️ Din galerie</button></div>
       </div>
       <!-- Detalii tehnice auto -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:13px">
@@ -2487,10 +2488,11 @@
     <div style="background:linear-gradient(135deg,rgba(200,150,12,0.1),rgba(79,125,255,0.06));border:1px solid rgba(200,150,12,0.25);border-radius:12px;padding:14px;margin-bottom:16px">
       <div style="font-size:13px;font-weight:700;color:#f0b429;margin-bottom:8px">📸 Scanează talonul mașinii</div>
       <div style="font-size:12px;color:var(--t2);margin-bottom:10px">Fă o poză la cartea de identitate a vehiculului și completăm automat toate datele</div>
-      <input type="file" id="talon-input" accept="image/*" capture="environment" style="display:none" onchange="ocrTalon(this)">
-      <div style="display:flex;gap:8px">
-        <button class="btn btn-gold btn-sm" onclick="document.getElementById('talon-input').click()" style="flex:1">📷 Fotografiază talonul</button>
-        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('talon-input').click()" style="flex:1">🖼️ Încarcă imagine</button>
+      <input type="file" id="talon-cam" accept="image/*" capture="environment" style="display:none" onchange="ocrTalon(this)">
+      <input type="file" id="talon-input" accept="image/*,application/pdf" style="display:none" onchange="ocrTalon(this)">
+      <div class="aa-btnrow">
+        <button class="btn btn-gold aa-bigbtn" onclick="document.getElementById('talon-cam').click()">📷 Fă poză</button>
+        <button class="btn btn-ghost aa-bigbtn" style="border:1px dashed var(--b1)" onclick="document.getElementById('talon-input').click()">📎 Încarcă poză</button>
       </div>
       <div style="margin-top:10px;font-size:11px;color:var(--t3);line-height:1.5;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid var(--b1)">
         🔒 <strong style="color:var(--t2)">Confidențialitate:</strong> Imaginea talonului este salvată în secțiunea <strong>Documente Personale</strong> din contul tău și poate fi transmisă partenerilor autorizați (asigurători, service-uri, ITP) exclusiv la solicitarea ta. Nu partajăm datele cu terți fără acordul tău explicit. Procesare conform GDPR.
@@ -2512,17 +2514,17 @@
       <label class="fl">📷 Poze mașină (max 2)</label>
       <div style="display:flex;gap:8px;margin-top:6px">
         <label id="m-foto1-label" style="flex:1;height:80px;border:2px dashed rgba(255,255,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;background:var(--s2)">
-          <span id="m-foto1-text" style="font-size:24px">📷</span>
+          <span id="m-foto1-text" style="font-size:13px;font-weight:700;text-align:center;line-height:1.3">📷<br>Adaugă poză 1</span>
           <img id="m-foto1-img" style="display:none;width:100%;height:100%;object-fit:cover">
           <input type="file" accept="image/*" style="display:none" onchange="previewCarFoto(this,1)">
         </label>
         <label id="m-foto2-label" style="flex:1;height:80px;border:2px dashed rgba(255,255,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;background:var(--s2)">
-          <span id="m-foto2-text" style="font-size:24px">📷</span>
+          <span id="m-foto2-text" style="font-size:13px;font-weight:700;text-align:center;line-height:1.3">📷<br>Adaugă poză 2</span>
           <img id="m-foto2-img" style="display:none;width:100%;height:100%;object-fit:cover">
           <input type="file" accept="image/*" style="display:none" onchange="previewCarFoto(this,2)">
         </label>
       </div>
-      <div style="font-size:11px;color:var(--t3);margin-top:4px">Pozele se salvează în garaj și sunt folosite automat la anunțul de vânzare</div>
+      <div style="font-size:11px;color:var(--t3);margin:4px 0 12px">Pozele se salvează în garaj și sunt folosite automat la anunțul de vânzare</div>
     </div>
     <div class="fr"><div class="fg" style="margin:0"><label class="fl">RCA expiră</label><input class="fi" id="m-rc" type="date"></div><div class="fg" style="margin:0"><label class="fl">ITP expiră</label><input class="fi" id="m-it" type="date"></div></div>
     <div class="fr" style="margin-top:9px"><div class="fg" style="margin:0"><label class="fl">Rovinietă</label><input class="fi" id="m-rv" type="date"></div><div class="fg" style="margin:0"><label class="fl">Extinctor</label><input class="fi" id="m-ex" type="date"></div></div>

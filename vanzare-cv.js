@@ -77,18 +77,18 @@ function vanzFotosRender(){
   const el = document.getElementById('vanz-galerie-garaj');
   if(!el) return;
   if(!f.length){
-    el.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:14px;font-size:12px;color:var(--t3);border:1px dashed var(--b2);border-radius:10px">Nicio poză adăugată încă. Apasă „Adaugă imagini” mai jos (max '+VANZ_MAX_FOTO+').</div>';
+    el.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:14px;font-size:12px;color:var(--t3);border:1px dashed var(--b2);border-radius:10px">Nicio poză adăugată încă. Folosește „Fă poză” sau „Din galerie” mai jos (max '+VANZ_MAX_FOTO+').</div>';
   } else {
     el.innerHTML = f.map((src,i)=>`<div style="position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:2px solid ${i===0?'var(--accent)':'var(--b2)'};background:#000">
       <img src="${src}" onclick="vanzFotoMakeMain(${i})" style="width:100%;height:100%;object-fit:cover;cursor:pointer;display:block">
       ${i===0?'<div style="position:absolute;left:4px;bottom:4px;background:var(--accent);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px">PRINCIPALĂ</div>':''}
-      <button type="button" onclick="vanzFotoRemove(${i})" style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(0,0,0,0.75);color:#fff;font-size:15px;line-height:1;cursor:pointer">×</button>
+      <button type="button" onclick="vanzFotoRemove(${i})" style="position:absolute;top:4px;right:4px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(0,0,0,0.75);color:#fff;font-size:20px;line-height:1;cursor:pointer">×</button>
     </div>`).join('');
   }
   const cnt = document.getElementById('vanz-foto-count');
   if(cnt) cnt.textContent = f.length+' / '+VANZ_MAX_FOTO+' poze';
   const btn = document.getElementById('vanz-foto-btn');
-  if(btn) btn.textContent = f.length ? '✏️ Editează imagini' : '📷 Adaugă imagini';
+  if(btn) btn.textContent = '🖼️ Din galerie';
 }
 function vanzFotoRemove(i){ const f=(window._vanzFotos||[]).slice(); f.splice(i,1); vanzFotosSet(f); }
 function vanzFotoMakeMain(i){ const f=(window._vanzFotos||[]).slice(); if(i<=0||i>=f.length) return; const [x]=f.splice(i,1); f.unshift(x); vanzFotosSet(f); }

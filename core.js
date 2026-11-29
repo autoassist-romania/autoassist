@@ -549,14 +549,16 @@ async function ocrTalon(input) {
 
   try {
     // Convertesc imaginea în base64
-    const base64 = await new Promise((resolve, reject) => {
+    let _du = await new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onload = () => resolve(reader.result);
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
-
-    const mediaType = file.type || 'image/jpeg';
+    if(!/^data:image\//.test(_du)){ status.style.background='rgba(255,170,0,0.12)'; status.textContent='⚠️ Alege o poză (JPG/PNG), nu PDF.'; input.value=''; return; }
+    try{ _du = await _docResize(_du,1800); if(typeof _docNormalize==='function') _du = await _docNormalize(_du); }catch(e){}
+    const base64 = _du.split(',')[1];
+    const mediaType = 'image/jpeg';
 
     // Trimit la Claude API prin Edge Function
     const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent', {
@@ -885,13 +887,13 @@ function renderCarPage(car) {
               ${foto
                 ? `<div style="position:relative;height:240px;border-radius:10px;overflow:hidden;background:#000">
                     <img id="car-foto-img-${i}-${car.id}" src="${foto}" style="width:100%;height:100%;object-fit:cover;object-position:${pos};cursor:pointer;touch-action:none" onclick="carLightbox(${car.id},${i})">
-                    <button onclick="event.stopPropagation();carFotoPozitioneaza(${car.id},${i})" title="Poziționează poza" style="position:absolute;bottom:4px;left:4px;background:rgba(0,0,0,0.75);border:none;color:#fff;font-size:10px;font-weight:700;padding:4px 8px;border-radius:12px;cursor:pointer">🎯 Poziționează</button>
-                    <button onclick="document.getElementById('car-foto-input-${i}-${car.id}').click()" title="Înlocuiește poza" style="position:absolute;top:4px;right:34px;background:rgba(0,0,0,0.75);border:none;color:#fff;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1">✏️</button>
-                    <button onclick="removeCarFoto(${car.id},${i})" title="Șterge poza" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.75);border:none;color:#fff;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1">×</button>
+                    <button onclick="event.stopPropagation();carFotoPozitioneaza(${car.id},${i})" title="Poziționează poza" style="position:absolute;bottom:6px;left:6px;background:rgba(0,0,0,0.75);border:none;color:#fff;font-size:12px;font-weight:700;padding:9px 12px;border-radius:12px;cursor:pointer">🎯 Poziționează</button>
+                    <button onclick="document.getElementById('car-foto-input-${i}-${car.id}').click()" title="Înlocuiește poza" style="position:absolute;top:4px;right:46px;background:rgba(0,0,0,0.75);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1">✏️</button>
+                    <button onclick="removeCarFoto(${car.id},${i})" title="Șterge poza" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.75);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:20px;line-height:1">×</button>
                   </div>`
                 : `<div style="height:240px;background:var(--s2);border:2px dashed var(--b2);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--t3);gap:6px;transition:border-color 0.15s" onclick="document.getElementById('car-foto-input-${i}-${car.id}').click()" onmouseover="this.style.borderColor='rgba(79,125,255,0.5)'" onmouseout="this.style.borderColor='var(--b2)'">
                     <span style="font-size:32px;line-height:1">+</span>
-                    <span style="font-size:11px">Adaugă foto ${i+1}</span>
+                    <span style="font-size:14px;font-weight:700">Adaugă poză ${i+1}</span>
                   </div>`}
             </div>`;
         }).join('')}
