@@ -932,7 +932,7 @@ function udRender(){
   }
   if(box._h!==h){ box.innerHTML=h; box._h=h; }
 }
-function udToggleTalons(v){ window._udTalonsOpen=(typeof v==='boolean')?v:!window._udTalonsOpen; try{ udRender(); }catch(e){} var el=document.getElementById('ud-talons'); if(el&&window._udTalonsOpen) el.scrollIntoView({behavior:'smooth',block:'start'}); }
+function udToggleTalons(v){ var open=(typeof v==='boolean')?v:!window._udTalonsOpen; if(open) docTab('talon'); else docTab('buletin'); }
 function udGoCar(id){ if(typeof openCar==='function') openCar(id); }
 function udGoDriver(){ if(typeof goTo==='function') goTo('flota'); setTimeout(function(){ try{ fleetTab('membri'); }catch(e){} },400); }
 async function udView(id){
@@ -1059,3 +1059,17 @@ function _docUploadVis(){
   });
 }
 setInterval(function(){ var s=document.getElementById('sec-docpersonale'); if(s&&s.classList.contains('active')){ try{ _docUploadVis(); }catch(e){} } },400);
+
+
+/* Taloanele = o „filă" ca Buletin/Permis: la deschidere ascunde celelalte panouri, iar la alt document se închid taloanele */
+(function(){
+  var _b=window.docTab; if(typeof _b!=='function') return;
+  window.docTab=function(k){
+    window._udTalonsOpen=(k==='talon');
+    var r=_b.apply(this,arguments);
+    try{ var tp=document.getElementById('docpanel-talon'); if(tp) tp.style.display='none'; }catch(e){}
+    try{ udRender(); }catch(e){}
+    if(k==='talon'){ setTimeout(function(){ var el=document.getElementById('ud-talons'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
+    return r;
+  };
+})();
