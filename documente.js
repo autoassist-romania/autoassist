@@ -31,7 +31,6 @@ function processDoc(type, input) {
     // Salvează poza în localStorage
     try { localStorage.setItem('doc_img_'+type, await _docResize(dataUrl,1800)); } catch(e) {}
     // Încearcă extragere date cu Claude Vision
-    showNotification('🔍 Procesare...', 'Se extrag datele din document cu AI...');
     await extractDocData(type, dataUrl);
     try{ loadDocData(type); renderDocCards(); }catch(e){}
   };
@@ -82,8 +81,9 @@ function _docDiag(type,html,ok){
     var dg=document.getElementById('ocr-diag-'+type);
     if(!html){ if(dg) dg.remove(); return; }
     if(!dg){ var pv=document.getElementById(type+'-preview'); if(!pv) return; dg=document.createElement('div'); dg.id='ocr-diag-'+type; pv.parentNode.insertBefore(dg,pv.nextSibling); }
-    dg.style.cssText='margin:8px 0;padding:10px 12px;border-radius:10px;font-size:12px;color:var(--t2);line-height:1.5;word-break:break-word;'+(ok?'background:rgba(79,125,255,0.1);border:1px solid rgba(79,125,255,0.35)':'background:rgba(255,170,0,0.1);border:1px solid rgba(255,170,0,0.35)');
+    dg.style.cssText='margin:10px 0;padding:14px 16px;border-radius:12px;font-size:14px;font-weight:600;color:var(--t1);line-height:1.5;word-break:break-word;'+(ok?'background:rgba(79,125,255,0.18);border:2px solid rgba(79,125,255,0.7)':'background:rgba(255,170,0,0.12);border:2px solid rgba(255,170,0,0.6);font-weight:500;font-size:13px');
     dg.innerHTML=html;
+    if(ok){ try{ dg.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){} }
   }catch(e){}
 }
 async function docRescan(type){
@@ -95,7 +95,7 @@ async function docRescan(type){
 }
 
 async function extractDocData(type, imageDataUrl) {
-  _docDiag(type,'⏳ Se scanează documentul cu AI… (5–15 secunde)',true);
+  _docDiag(type,'<span style="display:inline-block;animation:aaspin 1s linear infinite">⏳</span> Se citesc datele din document… poți aștepta 5–15 secunde',true);
   try{ return await _extractDocDataInner(type, imageDataUrl); }
   catch(e){
     console.warn('OCR doc excepție:', e);
@@ -1073,3 +1073,5 @@ setInterval(function(){ var s=document.getElementById('sec-docpersonale'); if(s&
     return r;
   };
 })();
+
+(function(){ try{ var st=document.createElement('style'); st.textContent='@keyframes aaspin{to{transform:rotate(360deg)}}'; document.head.appendChild(st); }catch(e){} })();
