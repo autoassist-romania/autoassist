@@ -352,27 +352,66 @@ function getDatePersonale(context) {
   return {};
 }
 
+function _altDiag(html,ok){
+  try{
+    var g=document.getElementById('altdoc-cam'); if(!g) return; var box=document.getElementById('altdoc-diag');
+    if(!html){ if(box) box.remove(); return; }
+    if(!box){ box=document.createElement('div'); box.id='altdoc-diag'; g.parentNode.parentNode.insertBefore(box,g.parentNode.nextSibling); }
+    box.style.cssText='margin:0 0 12px;padding:14px 16px;border-radius:12px;font-size:14px;font-weight:600;line-height:1.5;color:#fff;'+(ok?'background:#1f3a8a;border:2px solid #7fa6ff':'background:#7a4a00;border:2px solid #ffc447');
+    box.innerHTML=html;
+  }catch(e){}
+}
+async function _aiOcrJson(dataUrl,prompt){
+  const small=await _docResize(dataUrl,1600), base64=small.split(',')[1], mt=small.split(';')[0].split(':')[1], token=await aaAuthHeader();
+  const res=await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent',{method:'POST',headers:{'Content-Type':'application/json','Authorization':token},
+    body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:500,system:'Ești un sistem OCR pentru documente românești. Returnezi DOAR JSON valid, fără explicații.',
+      messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mt,data:base64}},{type:'text',text:'Utilizatorul își încarcă propriul document în AutoAssist ca să-l ai organizat. Transcrie exact textul tipărit. Dacă nu se vede clar pune "". '+prompt}]}]})});
+  const j=await res.json(); if(j.error) throw new Error(typeof j.error==='string'?j.error:(j.error.message||'eroare server'));
+  const m=String(j.reply||'').replace(/```json|```/g,'').match(/\{[\s\S]*\}/); if(!m) throw new Error('răspuns fără date');
+  return JSON.parse(m[0]);
+}
+const _ALT_TIPURI=['Asigurare CASCO','Poliță RCA','Fișă ITP','Contract vânzare-cumpărare','Factură service','Garanție','Altele'];
+async function scanAltDoc(id,dataUrl,mode,autoTip){
+  const rov=(mode==='Rovinietă');
+  _altDiag('<span style="display:inline-block;animation:aaspin 1s linear infinite">⏳</span> Se citește documentul… poți aștepta 5–15 secunde',true);
+  try{
+    const o=await _aiOcrJson(dataUrl, rov
+      ? 'Document: rovinietă (taxă de drum) din România. Returnează JSON: { "nr": "număr de înmatriculare", "start": "data de început YYYY-MM-DD", "exp": "data expirării YYYY-MM-DD", "categorie": "categoria vehiculului" }. Răspunde DOAR cu JSON valid.'
+      : 'Returnează JSON: { "tip": "una dintre: '+_ALT_TIPURI.join(' | ')+'", "exp": "data până la care e valabil YYYY-MM-DD sau \"\"", "desc": "descriere scurtă, max 70 caractere: emitent, număr, mașină" }. Răspunde DOAR cu JSON valid.');
+    const list=JSON.parse(localStorage.getItem('altdocs')||'[]'), d=list.find(x=>x.id===id); if(!d) return;
+    let n=0;
+    const dt=_docDate(o.exp,true); if(dt && !d.exp){ d.exp=dt; n++; }
+    if(rov){ const desc=[o.nr,o.categorie?('cat. '+o.categorie):''].filter(Boolean).join(' · '); if(desc && !d.desc){ d.desc=desc; n++; } }
+    else{ if(autoTip && o.tip && _ALT_TIPURI.indexOf(o.tip)>=0){ d.tip=o.tip; n++; } if(o.desc && !d.desc){ d.desc=String(o.desc).slice(0,90); n++; } }
+    localStorage.setItem('altdocs',JSON.stringify(list)); renderAltDocs(); try{ renderDocCards(); }catch(e){}
+    if(n){ _altDiag(''); showNotification('✅ Date extrase!','Am completat '+n+' câmpuri'+(dt?' (valabil până la '+new Date(dt).toLocaleDateString('ro-RO')+')':'')+'. Verifică-le în listă.'); }
+    else _altDiag('⚠️ <b>Nu am găsit date citibile.</b> Documentul e salvat; încearcă o poză mai clară sau completează manual.');
+  }catch(e){ _altDiag('⚠️ <b>Scanarea nu a mers:</b> '+String(e.message||e).replace(/</g,'&lt;')+'<br>Documentul e salvat, îl poți completa manual.'); }
+}
 function addAltDoc(input) {
   const files = Array.from(input.files);
   if(!files.length) return;
-  const tip = window._altMode || document.getElementById('altdoc-tip')?.value || 'Document';
+  const sel = document.getElementById('altdoc-tip')?.value || '__auto';
+  const mode = window._altMode || null;
+  const autoTip = !mode && sel==='__auto';
+  const tip = mode || (autoTip ? 'Altele' : sel);
   const exp = document.getElementById('altdoc-exp')?.value || '';
   const desc = document.getElementById('altdoc-desc')?.value || '';
 
   files.forEach(file => {
     const reader = new FileReader();
-    reader.onload = e => {
+    reader.onload = async e => {
+      let data = e.target.result;
+      const isImg = /^data:image\//.test(data);
+      if(isImg){ try{ data = await _docResize(data,1800); }catch(x){} }
+      const id = Date.now() + Math.random();
       const list = JSON.parse(localStorage.getItem('altdocs')||'[]');
-      list.unshift({
-        id: Date.now() + Math.random(),
-        tip, exp, desc,
-        name: file.name,
-        type: file.type,
-        data: e.target.result  // base64 complet
-      });
-      localStorage.setItem('altdocs', JSON.stringify(list));
-      renderAltDocs();
-      showNotification('📁 Document adăugat!', file.name);
+      list.unshift({ id, tip, exp, desc, name: file.name, type: isImg?'image/jpeg':file.type, data });
+      try{ localStorage.setItem('altdocs', JSON.stringify(list)); }
+      catch(x){ showNotification('⚠️ Memorie plină','Documentul nu a încăput în browser. Șterge un document vechi.'); return; }
+      renderAltDocs(); try{ renderDocCards(); }catch(x){}
+      if(isImg) scanAltDoc(id, data, mode, autoTip);
+      else _altDiag('ℹ️ PDF-urile nu se scanează automat. Documentul e salvat; completează valabilitatea manual dacă vrei alertă.',true);
     };
     reader.readAsDataURL(file);
   });
@@ -971,13 +1010,14 @@ function udEditTalon(carId){
   if(!t){ d={'tal-nr':c.plate||'','tal-marca':c.brand||'','tal-model':c.model||'','tal-an':c.year||''}; }
   _udDraft={carId:carId,id:t?t.id:null,path:t?t.file_path:null,img:null};
   var body='<div style="font-size:12px;color:var(--t3);margin-bottom:10px">Talon pentru <b>'+_udEsc(_udCarName(carId))+'</b></div>'
-    +'<label class="btn btn-ghost btn-sm" style="display:inline-block;margin-bottom:10px;cursor:pointer">📸 Scanează talonul<input type="file" accept="image/*" style="display:none" onchange="udPickImg(this)"></label><div id="ud-scan-st" style="font-size:12px;color:var(--t3);margin-bottom:8px">'+(t&&t.file_path?'Are deja o poză salvată (alege alta ca s-o înlocuiești).':'')+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><label class="btn btn-primary" style="text-align:center;cursor:pointer;padding:14px 6px">📷 Fă poză<input type="file" accept="image/*" capture="environment" style="display:none" onchange="udPickImg(this)"></label><label class="btn btn-ghost" style="text-align:center;cursor:pointer;padding:14px 6px;border:1px dashed var(--b1)">📎 Încarcă poză<input type="file" accept="image/*" style="display:none" onchange="udPickImg(this)"></label></div><div id="ud-scan-st" style="font-size:12px;color:var(--t3);margin-bottom:8px">'+(t&&t.file_path?'Are deja o poză salvată (alege alta ca s-o înlocuiești).':'')+'</div>'
     +_UD_TAL.map(function(k){ return '<div style="margin-bottom:8px"><div style="font-size:11px;color:var(--t3);margin-bottom:2px">'+_UD_LBL[k]+'</div><input id="ud-f-'+k+'" class="fi" style="width:100%" value="'+_udEsc(d[k]||'')+'"></div>'; }).join('');
   _docModal('📄 '+(t?'Editează talonul':'Adaugă talonul'),body,[['Anulează','btn-ghost','_docModalClose()'],['💾 Salvează','btn-primary','udSaveTalon()']]);
 }
+function _udSt(t,k){ var st=document.getElementById('ud-scan-st'); if(!st) return; st.style.cssText='margin:0 0 10px;padding:12px 14px;border-radius:10px;font-size:14px;font-weight:600;line-height:1.5;color:#fff;background:'+(k===2?'#0b6b47':k===1?'#1f3a8a':'#7a4a00')+';border:2px solid '+(k===2?'#2dffb0':k===1?'#7fa6ff':'#ffc447'); st.textContent=t; }
 async function udPickImg(inp){
   var f=inp.files&&inp.files[0]; if(!f) return;
-  var st=document.getElementById('ud-scan-st'); if(st) st.textContent='🔍 Se citește talonul...';
+  var st=document.getElementById('ud-scan-st'); _udSt('⏳ Se citește talonul… poți aștepta 5–15 secunde',1);
   var du=await new Promise(function(res){ var fr=new FileReader(); fr.onload=function(e){res(e.target.result);}; fr.readAsDataURL(f); });
   var small=await _docResize(du,1800); _udDraft.img=small;
   try{
@@ -986,8 +1026,8 @@ async function udPickImg(inp){
     var j=await res.json(); var reply=j.reply||''; var m=reply.replace(/```json|```/g,'').match(/\{[\s\S]*\}/);
     if(!m) throw new Error('fără date'); var o=JSON.parse(m[0]), map={'tal-nr':'nr','tal-vin':'vin','tal-marca':'marca','tal-model':'model','tal-an':'an','tal-cmc':'cmc','tal-kw':'kw','tal-comb':'combustibil','tal-culoare':'culoare'}, n=0;
     Object.keys(map).forEach(function(id){ var v=o[map[id]], el=document.getElementById('ud-f-'+id); if(el&&v&&String(v).trim()){ el.value=String(v).trim(); n++; } });
-    if(st) st.textContent=n?('✅ Am completat '+n+' câmpuri. Verifică-le înainte de salvare.'):'⚠️ Nu am putut citi datele; completează manual (poza se salvează oricum).';
-  }catch(e){ if(st) st.textContent='⚠️ Nu am putut citi datele ('+(e.message||e)+'). Completează manual; poza se salvează oricum.'; }
+    _udSt(n?('✅ Am completat '+n+' câmpuri. Verifică-le înainte de salvare.'):'⚠️ Nu am putut citi datele; completează manual (poza se salvează oricum).',n?2:0);
+  }catch(e){ _udSt('⚠️ Nu am putut citi datele ('+(e.message||e)+'). Completează manual; poza se salvează oricum.',0); }
 }
 async function _udUpload(path,dataUrl){
   var blob=await (await fetch(dataUrl)).blob();
