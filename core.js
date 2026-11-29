@@ -225,6 +225,7 @@ let _navStack = ['dashboard'];
 function _applySection(sec){
   if(SOON_SECTIONS[sec]) sec='dashboard';
   if(!document.getElementById('sec-'+sec)) sec='dashboard';
+  try{ _aaEnsureGuard(sec); }catch(e){}
   // Salvez pagina curentă (dacă userul e logat, nu pe landing)
   if(sec !== 'landing') localStorage.setItem('aa_last_sec', sec);
   document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
@@ -305,23 +306,91 @@ function goBack(){
 }
 function goTo(sec){
   if(SOON_SECTIONS[sec]){ showSoon(SOON_SECTIONS[sec].t, SOON_SECTIONS[sec].d); return; }
+  try{ _aaEnsureGuard(_aaCurSec()); }catch(e){}
   _navStack.push(sec);
   try { history.pushState({sec:sec,idx:_navStack.length-1},'',window.location.pathname+'#'+sec); } catch(e){}
   _applySection(sec);
 }
+/* ═══ BUTON ÎNAPOI (telefon) — un singur sistem pentru toată aplicația ═══
+   1) dacă e deschis un pop-up/fereastră/galerie/chat → Înapoi îl închide (rămâi pe aceeași pagină)
+   2) altfel → pagina anterioară din aplicație
+   3) pe pagina de start → „Apasă încă o dată pentru a ieși” (a doua apăsare în 2 secunde iese) */
+var _aaInitialBody=null, _aaGuardDone=false, _aaLastExit=0;
+document.addEventListener('DOMContentLoaded',function(){ _aaInitialBody=new WeakSet(Array.prototype.slice.call(document.body.children)); });
+var _AA_CLOSERS={'doc-wz':'wzClose','doc-card-modal':'_docModalClose','mo-edit-car':'closeEditDocs','mo-doc-renew':'docRenewClose','mo-ext':'vanzExtClose','mo-renew':'vanzRenewClose'};
+function _aaVisibleFull(el){
+  try{
+    if(!el||el.nodeType!==1) return false;
+    var id=el.id||'';
+    if(id==='app-init-overlay'||id==='profile-menu-overlay'||id==='aa-toast-box'||id==='support-chat-btn'||id==='support-chat-panel') return false;
+    var cs=getComputedStyle(el);
+    if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden'||cs.pointerEvents==='none'||parseFloat(cs.opacity)===0) return false;
+    var r=el.getBoundingClientRect();
+    return r.width>=innerWidth*0.9 && r.height>=innerHeight*0.9;
+  }catch(e){ return false; }
+}
+function _aaCloseTopOverlay(){
+  try{
+    // 1. chat suport
+    if(typeof scOpen!=='undefined' && scOpen && typeof scToggle==='function'){ scToggle(); return true; }
+    // 2. ferestre dinamice / full-screen (galerii, vizualizatoare, pop-up-uri create din JS)
+    var cand=[];
+    Array.prototype.slice.call(document.body.children).forEach(function(el){ if(_aaVisibleFull(el)) cand.push(el); });
+    // 3. ferestre .mo deschise (login, adaugă mașină, upgrade etc.)
+    Array.prototype.slice.call(document.querySelectorAll('.mo.open')).forEach(function(el){ cand.push(el); });
+    var ms=document.getElementById('msheet'); if(ms&&ms.classList.contains('open')) cand.push(ms);
+    var pm=document.getElementById('profile-menu'); if(pm&&pm.style.display!=='none'&&pm.style.display!==''&&typeof closeProfileMenu==='function'){ closeProfileMenu(); return true; }
+    var rm=document.getElementById('modal-reset-new-pass'); // parola nouă: nu se închide cu Înapoi
+    cand=cand.filter(function(el){ return el!==rm; });
+    if(!cand.length) return false;
+    function z(el){ var v=parseInt(getComputedStyle(el).zIndex,10); return isNaN(v)?0:v; }
+    cand.sort(function(a,b){ return z(b)-z(a); });
+    var top=cand[0], id=top.id||'';
+    if(top.classList.contains('mo')&&id.indexOf('mo-')===0){ closeM(id.slice(3)); return true; }
+    if(id==='msheet'){ closeMD(); return true; }
+    var fn=_AA_CLOSERS[id];
+    if(fn&&typeof window[fn]==='function'){ try{ window[fn](); }catch(e){} if(document.body.contains(top)&&!(_aaInitialBody&&_aaInitialBody.has(top))) top.remove(); return true; }
+    if(_aaInitialBody&&_aaInitialBody.has(top)) top.style.display='none'; else top.remove();
+    return true;
+  }catch(e){ return false; }
+}
+function _aaCurSec(){ var a=document.querySelector('.sec.active'); return a?a.id.replace('sec-',''):'dashboard'; }
+// Santinelă: o intrare în istoric în spatele paginii de start, ca prima apăsare pe Înapoi să nu închidă aplicația
+function _aaEnsureGuard(sec){
+  if(_aaGuardDone) return;
+  if(sec==='landing'||typeof currentUser==='undefined'||!currentUser) return;
+  _aaGuardDone=true;
+  _navStack=[sec];
+  try{ history.pushState({sec:sec,idx:0},'',window.location.pathname+(sec==='dashboard'?'':'#'+sec)); }catch(e){}
+}
 window.addEventListener('popstate',function(e){
+  // a) mai întâi închidem orice fereastră deschisă și rămânem pe aceeași pagină
+  if(_aaCloseTopOverlay()){
+    try{ history.pushState({sec:_navStack[_navStack.length-1],idx:_navStack.length-1},'',window.location.pathname+'#'+_navStack[_navStack.length-1]); }catch(er){}
+    return;
+  }
   let sec=(e.state&&e.state.sec)?e.state.sec:'dashboard';
+  // b) am ajuns la intrarea de dinaintea aplicației (landing) cu user logat = încercare de ieșire
+  if(sec==='landing' && typeof currentUser!=='undefined' && currentUser){
+    var now=Date.now();
+    if(now-_aaLastExit<2000){ _aaLastExit=0; try{ history.back(); }catch(er){} return; }
+    _aaLastExit=now;
+    try{ if(typeof aaToast==='function') aaToast('↩️ Ieșire','Apasă încă o dată Înapoi ca să ieși din aplicație'); }catch(er){}
+    var cur=_navStack[_navStack.length-1]||'dashboard';
+    try{ history.pushState({sec:cur,idx:_navStack.length-1},'',window.location.pathname+'#'+cur); }catch(er){}
+    return;
+  }
   if(e.state&&e.state.idx!==undefined) _navStack=_navStack.slice(0,e.state.idx+1);
-  // Dacă userul e logat și back-ul duce la landing, redirectează la dashboard
-  if(sec==='landing' && currentUser) sec='dashboard';
-  // Dacă userul NU e logat, nu-l lăsăm niciodată pe altă secțiune decât landing
-  // (fix bug: popstate fals-pozitiv la load pe Safari/PWA lăsa dashboard-ul vizibil fără login)
   if(sec!=='landing' && !currentUser) sec='landing';
-  // Dacă suntem pe asigurari și se face popstate, împinge înapoi starea curentă
-  // pentru a preveni navigarea accidentală cu swipe
-  const curSec = document.querySelector('.sec.active')?.id?.replace('sec-','');
-  if(curSec === 'asigurari' && sec !== 'asigurari') {
-    // Lasă să navigheze normal
+  if(sec==='masina'){
+    var car=(typeof cars!=='undefined')?cars.find(function(c){return c.id==window._currentCarId;}):null;
+    if(car){
+      try{ renderCarPage(car); }catch(er){}
+      document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+      var mEl=document.getElementById('sec-masina'); if(mEl) mEl.classList.add('active');
+      window.scrollTo(0,0); return;
+    }
+    sec='garaj';
   }
   _applySection(sec);
 });
@@ -743,6 +812,7 @@ function openCar(id) {
   const car = cars.find(c=>c.id==id);
   if(!car) return;
   window._currentCarId = id;
+  try{ _aaEnsureGuard(_aaCurSec()); }catch(e){}
   localStorage.setItem('aa_last_car_id', id);
   renderCarPage(car);
   // Navighează și scroll sus
@@ -750,7 +820,7 @@ function openCar(id) {
   const mEl = document.getElementById('sec-masina');
   if(mEl) { mEl.classList.add('active'); }
   window.scrollTo(0,0);
-  try { history.pushState({sec:'masina'},'',location.pathname+'#masina'); } catch(e){}
+  try { _navStack.push('masina'); history.pushState({sec:'masina',idx:_navStack.length-1},'',location.pathname+'#masina'); } catch(e){}
   localStorage.setItem('aa_last_sec','masina');
 }
 

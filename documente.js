@@ -1301,13 +1301,7 @@ document.addEventListener('DOMContentLoaded',function(){ try{ permCatsRender(); 
 
 /* ═══════════ Butonul „Înapoi" al telefonului închide pop-up-ul, nu iese din aplicație ═══════════ */
 var _aaOv={};
-function _aaPush(k){ if(_aaOv[k]) return; _aaOv[k]=1; try{ var st=(typeof _navStack!=='undefined'&&_navStack.length)?_navStack:['dashboard']; history.pushState({sec:st[st.length-1],idx:st.length-1,ov:k},'',location.href); }catch(e){} }
-function _aaPop(k){ if(!_aaOv[k]) return; _aaOv[k]=0; window._aaSkipPop=(window._aaSkipPop||0)+1; try{ history.back(); }catch(e){} }
-window.addEventListener('popstate',function(){
-  if(window._aaSkipPop>0){ window._aaSkipPop--; return; }
-  if(_aaOv.wz){ _aaOv.wz=0; var w=document.getElementById('doc-wz'); if(w) w.remove(); _WZ=null; return; }
-  if(_aaOv.md){ _aaOv.md=0; var m=document.getElementById('doc-card-modal'); if(m) m.remove(); return; }
-});
+function _aaPush(k){} function _aaPop(k){} /* Înapoi e gestionat central în core.js */
 (function(){
   var _dw=window.docWizard; window.docWizard=function(){ _aaPush('wz'); return _dw.apply(this,arguments); };
   var _wc=window.wzClose; window.wzClose=function(){ var had=!!document.getElementById('doc-wz'); _wc.apply(this,arguments); if(had) _aaPop('wz'); };
