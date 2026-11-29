@@ -116,7 +116,7 @@ async function _extractDocDataInner(type, imageDataUrl) {
   for(const u of _arr){ const sm=await _docResize(u,1600); _blocks.push({type:'image',source:{type:'base64',media_type:sm.split(';')[0].split(':')[1],data:sm.split(',')[1]}}); }
   const ctx = 'Utilizatorul își încarcă propriul document în aplicația AutoAssist, ca formularele lui să fie completate automat. Transcrie exact textul tipărit pe document. Dacă un câmp nu se vede clar, pune "" pentru el. '+(_blocks.length>1?'Primești DOUĂ poze (fața și verso) ale aceluiași document: combină informațiile din ambele. ':'');
   const prompts = {
-    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "strada, număr, bloc, scară, etaj, apartament (fără localitate)", "oras": "localitatea/orașul domiciliului, ex: Găești", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)", "mrz2": "a doua linie din banda MRZ de jos (șirul cu <), transcrisă exact, caracter cu caracter" }. Păstrează exact literele și cifrele din adresă (ex: sc.C6 rămâne C6, nu 06). Răspunde DOAR cu JSON valid.',
+    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "familie": "numele de familie, exact din rubrica Nume/Nom/Last name", "prenume": "prenumele, exact din rubrica Prenume/Prénom/First name (poate fi compus, ex: Nicolae-Cătălin)", "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "strada, număr, bloc, scară, etaj, apartament (fără localitate)", "oras": "localitatea/orașul domiciliului, ex: Găești", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)", "mrz2": "a doua linie din banda MRZ de jos (șirul cu <), transcrisă exact, caracter cu caracter" }. Păstrează exact literele și cifrele din adresă (ex: sc.C6 rămâne C6, nu 06). Răspunde DOAR cu JSON valid.',
     permis: ctx+'Document: permis de conducere românesc (fața: câmpurile 1-5; verso: tabelul categoriilor cu câmpurile 9, 10, 11, 12). Returnează JSON: { "nr": "numărul permisului (câmpul 5)", "data": "data eliberării YYYY-MM-DD (câmpul 4a)", "exp": "data expirării YYYY-MM-DD (câmpul 4b)", "elib": "autoritatea emitentă (câmpul 4c)", "cats": [ { "cat": "categoria, ex: B", "data": "data de la care e valabilă categoria YYYY-MM-DD (câmpul 10)", "exp": "data expirării categoriei YYYY-MM-DD (câmpul 11)", "restr": "restricții/mențiuni (câmpul 12) sau \"\"" } ] }. Include în "cats" TOATE categoriile care apar scrise pe permis (și cele fără date). Răspunde DOAR cu JSON valid.',
     talon: ctx+'Document: certificat de înmatriculare (talon) românesc. Returnează JSON: { "nr": "număr de înmatriculare (A)", "vin": "serie șasiu (E)", "marca": "(D.1)", "model": "(D.3)", "an": "anul fabricației", "cmc": "capacitate cilindrică (P.1)", "kw": "putere kW (P.2)", "combustibil": "Benzină / Motorină / Hibrid / Electric / GPL", "culoare": "(R)" }. Răspunde DOAR cu JSON valid.'
   };
@@ -1224,7 +1224,7 @@ function docWizard(type,opts){
   document.body.insertAdjacentHTML('beforeend','<div id="doc-wz" style="position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:99995;display:flex;align-items:center;justify-content:center;padding:14px">'
     +'<div id="doc-wz-card" style="background:var(--s1);border:1px solid var(--b2);border-radius:16px;max-width:460px;width:100%;max-height:94vh;overflow:auto;padding:18px"></div>'
     +'<input type="file" id="wz-cam" accept="image/*" capture="environment" style="display:none" onchange="wzPick(this)">'
-    +'<input type="file" id="wz-file" accept="image/*" style="display:none" onchange="wzPick(this)"></div>');
+    +'<input type="file" id="wz-file" accept="image/*,application/pdf" style="display:none" onchange="wzPick(this)"></div>');
   wzRender();
   if(opts.auto){ var _el=document.getElementById(opts.auto==='cam'?'wz-cam':'wz-file'); if(_el) _el.click(); }
 }
@@ -1256,7 +1256,51 @@ async function wzPick(inp){
   var du=await new Promise(function(res){ var fr=new FileReader(); fr.onload=function(e){res(e.target.result);}; fr.readAsDataURL(f); });
   inp.value='';
   if(!/^data:image\//.test(du)){ showNotification('⚠️ Doar poze','Pentru scanare alege o poză (JPG/PNG), nu PDF.'); return; }
-  _WZ.cur=await _docResize(du,1800); wzRender();
+  var _t=_WZ.type;
+  _WZ.cur=await _docResize(du,1800);
+  if(_t==='buletin'||_t==='permis'||_t==='talon'){
+    try{ var _b=document.getElementById('doc-wz-card'); if(_b) _b.insertAdjacentHTML('afterbegin','<div id="wz-prep" style="margin:0 0 10px;padding:10px 12px;border-radius:10px;background:rgba(79,125,255,0.18);border:2px solid rgba(79,125,255,0.7);font-weight:700;font-size:14px">⏳ Îndrept poza (rotire + tăiere margini)…</div>'); }catch(e){}
+    try{ _WZ.cur=await _docNormalize(_WZ.cur); }catch(e){}
+    try{ var _p=document.getElementById('wz-prep'); if(_p) _p.remove(); }catch(e){}
+  }
+  wzRender();
+}
+/* Îndreaptă poza: taie marginile negre și rotește ca textul să fie drept (poze făcute pe lateral) */
+function _docLoadImg(u){ return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){res(im);}; im.onerror=rej; im.src=u; }); }
+function _docCropDark(im){
+  var W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,600/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);
+  var c=document.createElement('canvas'); c.width=w; c.height=h; var g=c.getContext('2d'); g.drawImage(im,0,0,w,h);
+  var px=g.getImageData(0,0,w,h).data, col=new Array(w).fill(0), row=new Array(h).fill(0);
+  for(var y=0;y<h;y++) for(var x=0;x<w;x++){ var i=(y*w+x)*4, l=0.3*px[i]+0.59*px[i+1]+0.11*px[i+2]; if(l>75){ col[x]++; row[y]++; } }
+  var tc=Math.max(3,h*0.04), tr=Math.max(3,w*0.04), x0=0,x1=w-1,y0=0,y1=h-1;
+  while(x0<w&&col[x0]<tc) x0++; while(x1>x0&&col[x1]<tc) x1--; while(y0<h&&row[y0]<tr) y0++; while(y1>y0&&row[y1]<tr) y1--;
+  var bw=x1-x0+1, bh=y1-y0+1;
+  if(bw<w*0.25||bh<h*0.15) return null;
+  var mx=Math.round(bw*0.04), my=Math.round(bh*0.04);
+  x0=Math.max(0,x0-mx); y0=Math.max(0,y0-my); x1=Math.min(w-1,x1+mx); y1=Math.min(h-1,y1+my);
+  return {x:x0/w*W,y:y0/h*H,w:(x1-x0+1)/w*W,h:(y1-y0+1)/h*H};
+}
+async function _docOrient(dataUrl){
+  var small=await _docResize(dataUrl,900), token=await aaAuthHeader();
+  var res=await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent',{method:'POST',headers:{'Content-Type':'application/json','Authorization':token},
+    body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:10,system:'Răspunzi DOAR cu un număr: 0, 90, 180 sau 270.',
+      messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:small.split(',')[1]}},{type:'text',text:'Cu câte grade în sensul acelor de ceasornic trebuie rotită această poză ca textul documentului să fie citibil, drept, de la stânga la dreapta (față în sus)? Răspunde doar: 0, 90, 180 sau 270.'}]}]})});
+  var j=await res.json(); var m=String(j.reply||'').match(/\b(0|90|180|270)\b/); if(!m) throw new Error('orientare necunoscută'); return +m[1];
+}
+async function _docNormalize(dataUrl){
+  var im=await _docLoadImg(dataUrl), cr=null;
+  try{ cr=_docCropDark(im); }catch(e){}
+  var sx=0,sy=0,sw=im.naturalWidth,sh=im.naturalHeight;
+  if(cr&&cr.w*cr.h>=sw*sh*0.12){ sx=cr.x; sy=cr.y; sw=cr.w; sh=cr.h; }
+  var c0=document.createElement('canvas'); c0.width=Math.round(sw); c0.height=Math.round(sh); c0.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c0.width,c0.height);
+  var cropped=c0.toDataURL('image/jpeg',0.9), rot=0;
+  try{ rot=await _docOrient(cropped); }catch(e){ rot=(c0.height>c0.width*1.15)?90:0; }
+  if(!rot && sw===im.naturalWidth && sh===im.naturalHeight) return dataUrl;
+  if(!rot) return cropped;
+  var c=document.createElement('canvas'), sw2=(rot===90||rot===270);
+  c.width=sw2?c0.height:c0.width; c.height=sw2?c0.width:c0.height;
+  var g=c.getContext('2d'); g.translate(c.width/2,c.height/2); g.rotate(rot*Math.PI/180); g.drawImage(c0,-c0.width/2,-c0.height/2);
+  return c.toDataURL('image/jpeg',0.9);
 }
 function wzOk(){ if(!_WZ||!_WZ.cur) return; _WZ.imgs.push(_WZ.cur); _WZ.cur=null; _WZ.i++; if(_WZ.i<_WZ.sides.length) wzRender(); else wzFinish(); }
 function wzSkip(){ if(!_WZ) return; if(_WZ.imgs.length) wzFinish(); }
@@ -1324,7 +1368,16 @@ function _mrzDates(m,cnp){
   function full(d,isExp){ var yy=+d.slice(0,2), cur=(new Date().getFullYear())%100; var cc=isExp?20:((cnp&&/^[12]/.test(cnp))?19:(yy>cur?19:20)); return (cc*100+yy)+'-'+d.slice(2,4)+'-'+d.slice(4,6); }
   o.dob=full(mm[1],false); o.exp=full(mm[2],true); return o;
 }
+function _docTitle(s){ return String(s||'').toLowerCase().replace(/(^|[\s\-'])([a-zăâîșşțţ])/g,function(m,a,b){return a+b.toUpperCase();}); }
+function _docComposeName(o){
+  var f=String(o.familie||'').trim(), p=String(o.prenume||'').trim();
+  if(f&&p) return f.toUpperCase()+' '+_docTitle(p);
+  var n=String(o.nume||'').trim(); if(!n) return '';
+  var w=n.split(/\s+/); if(w.length<2) return n.toUpperCase();
+  return w[0].toUpperCase()+' '+_docTitle(w.slice(1).join(' '));
+}
 async function _docFixBuletin(o,imgs){
+  try{ var _nm=_docComposeName(o); if(_nm) o.nume=_nm; }catch(e){}
   var cnp=String(o.cnp||'').replace(/\D/g,''), mrz=o.mrz2||'';
   if(!_cnpOk(cnp)){
     var prompts=[
