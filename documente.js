@@ -110,6 +110,18 @@ async function extractDocData(type, imageDataUrl) {
   }
 }
 
+
+/* ═══ Verificare tip document: dacă poza nu e documentul cerut, nu completăm nimic ═══ */
+var _DOC_WHAT={buletin:'o carte de identitate românească (buletin)',permis:'un permis de conducere',talon:'un certificat de înmatriculare (talon) auto',rovinieta:'o rovinietă (dovadă de plată rovinietă) din România'};
+function _docGate(type){ return _DOC_WHAT[type]?(' VERIFICARE OBLIGATORIE: mai întâi stabilește dacă imaginea conține chiar '+_DOC_WHAT[type]+'. Dacă NU (alt document, alt obiect, ecran, laptop, perete, poză neclară etc.), returnează DOAR {"valid":false,"gasit":"ce vezi, maxim 6 cuvinte"}. Dacă DA, adaugă în JSON câmpul "valid":true.'):''; }
+function _docNotMsg(type,o){ return 'Aceasta nu pare '+(_DOC_WHAT[type]||'documentul cerut')+'.'+(o&&o.gasit?' Am văzut: <b>'+String(o.gasit).replace(/[<>&]/g,'')+'</b>.':'')+' Nu am completat nimic.'; }
+function _docReject(type,o){
+  try{ localStorage.removeItem('doc_img_'+type); }catch(e){}
+  try{ var img=document.getElementById(type+'-img'), prev=document.getElementById(type+'-preview'); if(img) img.src=''; if(prev) prev.style.display='none'; var a=document.getElementById('doc-actions-'+type); if(a) a.remove(); }catch(e){}
+  try{ _docDiag(type,'❌ <b>'+_docNotMsg(type,o)+'</b> Am șters poza greșită. Fă poza documentului corect.<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="docWizard(\''+type+'\',{scan:true})">📷 Refă pozele</button></div>',false); }catch(e){}
+  try{ showNotification('❌ Nu e documentul cerut', 'Poza nu conține '+(_DOC_WHAT[type]||'documentul')+'. Am șters-o; încearcă din nou.'); }catch(e){}
+  try{ renderDocCards(); }catch(e){}
+}
 async function _extractDocDataInner(type, imageDataUrl) {
   const _arr = Array.isArray(imageDataUrl)?imageDataUrl:[imageDataUrl];
   const _blocks = [];
@@ -138,12 +150,18 @@ async function _extractDocDataInner(type, imageDataUrl) {
   let lastReply='', lastErr='';
   for(let attempt=0; attempt<2; attempt++){
     try{
-      lastReply = await ask(attempt===0 ? prompts[type] : prompts[type]+' Este o transcriere de text pentru completarea unui formular, nu identificarea persoanei. Completează tot ce poți citi.');
+      lastReply = await ask((attempt===0 ? prompts[type] : prompts[type]+' Este o transcriere de text pentru completarea unui formular, nu identificarea persoanei. Completează tot ce poți citi.')+_docGate(type));
       const jm = lastReply.replace(/```json|```/g,'').match(/\{[\s\S]*\}/);
       if(!jm){ lastErr='răspuns fără date'; continue; }
       let _obj = JSON.parse(jm[0]);
+      if(_obj.valid===false){ _docReject(type,_obj); return; }
       if(type==='buletin'){ try{ _obj = await _docFixBuletin(_obj,_arr); }catch(e){} }
       const n = fillDocFields(type, _obj);
+      if((type==='buletin'||type==='permis'||type==='talon') && n<2){
+        (_DOC_FIELDS[type]||[]).forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+        if(type==='permis'){ window._permCats=[]; try{permCatsRender();}catch(e){} }
+        lastErr='am putut citi prea puține date — poza nu pare '+(_DOC_WHAT[type]||'documentul'); continue;
+      }
       if(n>0){
         try{ var dg0=document.getElementById('ocr-diag-'+type); if(dg0) dg0.remove(); }catch(e){}
         try{ _docSaveSilent(type); }catch(e){}
@@ -386,8 +404,9 @@ async function scanAltDoc(id,dataUrl,mode,autoTip){
   _altDiag('<span style="display:inline-block;animation:aaspin 1s linear infinite">⏳</span> Se citește documentul… poți aștepta 5–15 secunde',true);
   try{
     const o=await _aiOcrJson(dataUrl, rov
-      ? 'Document: rovinietă (taxă de drum) din România. Returnează JSON: { "nr": "număr de înmatriculare", "start": "data de început YYYY-MM-DD", "exp": "data expirării YYYY-MM-DD", "categorie": "categoria vehiculului" }. Răspunde DOAR cu JSON valid.'
+      ? _docGate('rovinieta')+' Document: rovinietă (taxă de drum) din România. Returnează JSON: { "nr": "număr de înmatriculare", "start": "data de început YYYY-MM-DD", "exp": "data expirării YYYY-MM-DD", "categorie": "categoria vehiculului" }. Răspunde DOAR cu JSON valid.'
       : 'Returnează JSON: { "tip": "una dintre: '+_ALT_TIPURI.join(' | ')+'", "exp": "data până la care e valabil YYYY-MM-DD sau \"\"", "desc": "descriere scurtă, max 70 caractere: emitent, număr, mașină" }. Răspunde DOAR cu JSON valid.');
+    if(rov && o.valid===false){ _altDiag('❌ <b>'+_docNotMsg('rovinieta',o)+'</b> Poza rămâne salvată; o poți șterge din listă.'); return; }
     const list=JSON.parse(localStorage.getItem('altdocs')||'[]'), d=list.find(x=>x.id===id); if(!d) return;
     let n=0;
     const dt=_docDate(o.exp,true); if(dt && !d.exp){ d.exp=dt; n++; }
@@ -1039,8 +1058,9 @@ async function udWizardTalon(imgs){ _udDraft.img=await _docStack(imgs); await ud
 async function udScan(imgs){
   _udSt('⏳ Se citește talonul… poți aștepta 5–15 secunde',1);
   try{
-    var o=await _aiOcrJson2(imgs,'Document: certificat de înmatriculare (talon) românesc. Returnează JSON: {"nr":"număr înmatriculare (A)","vin":"serie șasiu (E)","marca":"(D.1)","model":"(D.3)","an":"anul fabricației","cmc":"capacitate cilindrică (P.1)","kw":"putere kW (P.2)","combustibil":"(P.3)","culoare":"(R)"}.'), n=0,
+    var o=await _aiOcrJson2(imgs,_docGate('talon')+' Document: certificat de înmatriculare (talon) românesc. Returnează JSON: {"nr":"număr înmatriculare (A)","vin":"serie șasiu (E)","marca":"(D.1)","model":"(D.3)","an":"anul fabricației","cmc":"capacitate cilindrică (P.1)","kw":"putere kW (P.2)","combustibil":"(P.3)","culoare":"(R)"}.'), n=0,
         map={'tal-nr':'nr','tal-vin':'vin','tal-marca':'marca','tal-model':'model','tal-an':'an','tal-cmc':'cmc','tal-kw':'kw','tal-comb':'combustibil','tal-culoare':'culoare'};
+    if(o.valid===false){ _udSt('❌ '+_docNotMsg('talon',o).replace(/<[^>]+>/g,'')+' Fă altă poză.',0); return; }
     Object.keys(map).forEach(function(id){ var v=o[map[id]], el=document.getElementById('ud-f-'+id); if(el&&v&&String(v).trim()){ el.value=String(v).trim(); n++; } });
     _udSt(n?('✅ Am completat '+n+' câmpuri. Verifică-le înainte de salvare.'):'⚠️ Nu am putut citi datele; completează manual (poza se salvează oricum).',n?2:0);
   }catch(e){ _udSt('⚠️ Nu am putut citi datele ('+(e.message||e)+'). Completează manual; poza se salvează oricum.',0); }
@@ -1246,10 +1266,17 @@ function wzRender(){
     h+='<img src="'+w.cur+'" style="width:100%;max-height:44vh;object-fit:contain;border-radius:10px;border:1px solid var(--b2);background:#000">'
       +'<div style="margin:12px 0 2px;padding:12px 14px;border-radius:12px;background:#1f3a8a;border:2px solid #7fa6ff;font-weight:700;font-size:14px;line-height:1.5">👀 Se vede clar? Toate scrisurile sunt vizibile și citibile?</div>'
       +'<button class="btn btn-primary" '+btn+' onclick="wzOk()">✅ Da, e clară'+(last?' — citește datele':' — continuă')+'</button>'
+      +'<button class="btn btn-ghost" style="width:100%;margin-top:10px;padding:13px 6px;border:1px dashed var(--b1)" onclick="wzRotate()">🔄 Rotește poza</button>'
       +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-ghost" style="padding:13px 6px;margin-top:10px" onclick="document.getElementById(\'wz-cam\').click()">📷 Altă poză</button><button class="btn btn-ghost" style="padding:13px 6px;margin-top:10px" onclick="document.getElementById(\'wz-file\').click()">📎 Alt fișier</button></div>'
       +'<button class="btn btn-ghost" style="width:100%;margin-top:10px;color:var(--t3)" onclick="wzClose()">✖ Anulează</button>';
   }
   card.innerHTML=h;
+}
+function wzRotate(){
+  if(!_WZ||!_WZ.cur) return;
+  var im=new Image(); im.onload=function(){
+    try{ var c=document.createElement('canvas'); c.width=im.naturalHeight; c.height=im.naturalWidth; var g=c.getContext('2d'); g.translate(c.width/2,c.height/2); g.rotate(Math.PI/2); g.drawImage(im,-im.naturalWidth/2,-im.naturalHeight/2); _WZ.cur=c.toDataURL('image/jpeg',0.9); wzRender(); }catch(e){}
+  }; im.src=_WZ.cur;
 }
 async function wzPick(inp){
   var f=inp.files&&inp.files[0]; if(!f||!_WZ) return;
@@ -1294,7 +1321,11 @@ async function _docNormalize(dataUrl){
   if(cr&&cr.w*cr.h>=sw*sh*0.12){ sx=cr.x; sy=cr.y; sw=cr.w; sh=cr.h; }
   var c0=document.createElement('canvas'); c0.width=Math.round(sw); c0.height=Math.round(sh); c0.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c0.width,c0.height);
   var cropped=c0.toDataURL('image/jpeg',0.9), rot=0;
-  try{ rot=await _docOrient(cropped); }catch(e){ rot=(c0.height>c0.width*1.15)?90:0; }
+  // Rotire automată DOAR dacă documentul stă pe lateral (cadru portret după tăiere). Poza deja dreaptă (lățime > înălțime) nu se atinge.
+  if(c0.height>c0.width*1.15){
+    try{ rot=await _docOrient(cropped); }catch(e){ rot=90; }
+    if(rot!==90&&rot!==270) rot=90;
+  }
   if(!rot && sw===im.naturalWidth && sh===im.naturalHeight) return dataUrl;
   if(!rot) return cropped;
   var c=document.createElement('canvas'), sw2=(rot===90||rot===270);
