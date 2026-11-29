@@ -128,7 +128,7 @@ async function _extractDocDataInner(type, imageDataUrl) {
   for(const u of _arr){ const sm=await _docResize(u,1600); _blocks.push({type:'image',source:{type:'base64',media_type:sm.split(';')[0].split(':')[1],data:sm.split(',')[1]}}); }
   const ctx = 'Utilizatorul își încarcă propriul document în aplicația AutoAssist, ca formularele lui să fie completate automat. Transcrie exact textul tipărit pe document. Dacă un câmp nu se vede clar, pune "" pentru el. '+(_blocks.length>1?'Primești DOUĂ poze (fața și verso) ale aceluiași document: combină informațiile din ambele. ':'');
   const prompts = {
-    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "familie": "numele de familie, exact din rubrica Nume/Nom/Last name", "prenume": "prenumele, exact din rubrica Prenume/Prénom/First name (poate fi compus, ex: Nicolae-Cătălin)", "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "strada, număr, bloc, scară, etaj, apartament (fără localitate)", "oras": "localitatea/orașul domiciliului, ex: Găești", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)", "mrz2": "a doua linie din banda MRZ de jos (șirul cu <), transcrisă exact, caracter cu caracter" }. Păstrează exact literele și cifrele din adresă (ex: sc.C6 rămâne C6, nu 06). Răspunde DOAR cu JSON valid.',
+    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "familie": "numele de familie, exact din rubrica Nume/Nom/Last name de pe FAȚA cărții (NU din banda MRZ de jos, NU include IDROU sau alte prefixe)", "prenume": "prenumele, exact din rubrica Prenume/Prénom/First name (poate fi compus, ex: Nicolae-Cătălin)", "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "strada, număr, bloc, scară, etaj, apartament (fără localitate)", "oras": "localitatea/orașul domiciliului, ex: Găești", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)", "mrz2": "a doua linie din banda MRZ de jos (șirul cu <), transcrisă exact, caracter cu caracter" }. Păstrează exact literele și cifrele din adresă (ex: sc.C6 rămâne C6, nu 06). Răspunde DOAR cu JSON valid.',
     permis: ctx+'Document: permis de conducere românesc (fața: câmpurile 1-5; verso: tabelul categoriilor cu câmpurile 9, 10, 11, 12). Returnează JSON: { "nr": "numărul permisului (câmpul 5)", "data": "data eliberării YYYY-MM-DD (câmpul 4a)", "exp": "data expirării YYYY-MM-DD (câmpul 4b)", "elib": "autoritatea emitentă (câmpul 4c)", "cats": [ { "cat": "categoria, ex: B", "data": "data de la care e valabilă categoria YYYY-MM-DD (câmpul 10)", "exp": "data expirării categoriei YYYY-MM-DD (câmpul 11)", "restr": "restricții/mențiuni (câmpul 12) sau \"\"" } ] }. Include în "cats" TOATE categoriile care apar scrise pe permis (și cele fără date). Răspunde DOAR cu JSON valid.',
     talon: ctx+'Document: certificat de înmatriculare (talon) românesc. Returnează JSON: { "nr": "număr de înmatriculare (A)", "vin": "serie șasiu (E)", "marca": "(D.1)", "model": "(D.3)", "an": "anul fabricației", "cmc": "capacitate cilindrică (P.1)", "kw": "putere kW (P.2)", "combustibil": "Benzină / Motorină / Hibrid / Electric / GPL", "culoare": "(R)" }. Răspunde DOAR cu JSON valid.'
   };
@@ -1400,8 +1400,13 @@ function _mrzDates(m,cnp){
   o.dob=full(mm[1],false); o.exp=full(mm[2],true); return o;
 }
 function _docTitle(s){ return String(s||'').toLowerCase().replace(/(^|[\s\-'])([a-zăâîșşțţ])/g,function(m,a,b){return a+b.toUpperCase();}); }
+function _docClean(x){
+  x=String(x||'').replace(/[<«»]+/g,' ').replace(/\s+/g,' ').trim();
+  return x.replace(/^(?:IDROU|IDROM|ID\s*ROU|P<ROU)\s*/i,'').trim();
+}
 function _docComposeName(o){
-  var f=String(o.familie||'').trim(), p=String(o.prenume||'').trim();
+  var f=_docClean(o.familie), p=_docClean(o.prenume);
+  if(!f&&o.nume) o.nume=_docClean(o.nume);
   if(f&&p) return f.toUpperCase()+' '+_docTitle(p);
   var n=String(o.nume||'').trim(); if(!n) return '';
   var w=n.split(/\s+/); if(w.length<2) return n.toUpperCase();
