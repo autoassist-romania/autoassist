@@ -116,7 +116,7 @@ async function _extractDocDataInner(type, imageDataUrl) {
   const mimeType = small.split(';')[0].split(':')[1];
   const ctx = 'Utilizatorul își încarcă propriul document în aplicația AutoAssist, ca formularele lui să fie completate automat. Transcrie exact textul tipărit pe document. Dacă un câmp nu se vede clar, pune "" pentru el. ';
   const prompts = {
-    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "domiciliul complet", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)" }. Răspunde DOAR cu JSON valid.',
+    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "strada, număr, bloc, scară, etaj, apartament (fără localitate)", "oras": "localitatea/orașul domiciliului, ex: Găești", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)" }. Răspunde DOAR cu JSON valid.',
     permis: ctx+'Document: permis de conducere românesc. Returnează JSON: { "nr": "numărul permisului (câmpul 5)", "data": "data eliberării YYYY-MM-DD (câmpul 4a)", "exp": "data expirării YYYY-MM-DD (câmpul 4b)", "categorii": "categoriile, ex: B", "elib": "autoritatea emitentă (câmpul 4c)" }. Răspunde DOAR cu JSON valid.',
     talon: ctx+'Document: certificat de înmatriculare (talon) românesc. Returnează JSON: { "nr": "număr de înmatriculare (A)", "vin": "serie șasiu (E)", "marca": "(D.1)", "model": "(D.3)", "an": "anul fabricației", "cmc": "capacitate cilindrică (P.1)", "kw": "putere kW (P.2)", "combustibil": "Benzină / Motorină / Hibrid / Electric / GPL", "culoare": "(R)" }. Răspunde DOAR cu JSON valid.'
   };
@@ -163,7 +163,7 @@ async function _extractDocDataInner(type, imageDataUrl) {
 
 function fillDocFields(type, data) {
   const ids = {
-    buletin: { 'bul-nume':'nume','bul-cnp':'cnp','bul-serie':'serie','bul-adresa':'adresa' },
+    buletin: { 'bul-nume':'nume','bul-cnp':'cnp','bul-serie':'serie','bul-adresa':'adresa','bul-oras':'oras' },
     permis:  { 'perm-nr':'nr','perm-cat':'categorii','perm-elib':'elib' },
     talon:   { 'tal-nr':'nr','tal-vin':'vin','tal-marca':'marca','tal-model':'model','tal-an':'an','tal-cmc':'cmc','tal-kw':'kw','tal-culoare':'culoare' }
   }[type] || {};
@@ -191,7 +191,7 @@ function fillDocFields(type, data) {
 
 function saveDocDate(type) {
   const fields = {
-    buletin: ['bul-nume','bul-cnp','bul-dob','bul-serie','bul-adresa','bul-judet','bul-exp'],
+    buletin: ['bul-nume','bul-cnp','bul-dob','bul-serie','bul-adresa','bul-oras','bul-judet','bul-exp'],
     permis:  ['perm-nr','perm-data','perm-exp','perm-cat','perm-elib'],
     talon:   ['tal-nr','tal-vin','tal-marca','tal-model','tal-an','tal-cmc','tal-kw','tal-comb','tal-culoare'],
   };
@@ -321,6 +321,7 @@ function getDatePersonale(context) {
   if(context === 'rca') return {
     nume: buletin['bul-nume'] || '',
     adresa: buletin['bul-adresa'] || '',
+    oras: buletin['bul-oras'] || '',
     judet: buletin['bul-judet'] || '',
     cnp: buletin['bul-cnp'] || '',
     permisNr: permis['perm-nr'] || '',
@@ -813,12 +814,12 @@ function docCardEdit(k){
   document.addEventListener('DOMContentLoaded',function(){ try{renderDocCards();}catch(e){} });
 })();
 
-var _DOC_FIELDS={buletin:['bul-nume','bul-cnp','bul-dob','bul-serie','bul-adresa','bul-judet','bul-exp'],permis:['perm-nr','perm-data','perm-exp','perm-cat','perm-elib'],talon:['tal-nr','tal-vin','tal-marca','tal-model','tal-an','tal-cmc','tal-kw','tal-comb','tal-culoare']};
+var _DOC_FIELDS={buletin:['bul-nume','bul-cnp','bul-dob','bul-serie','bul-adresa','bul-oras','bul-judet','bul-exp'],permis:['perm-nr','perm-data','perm-exp','perm-cat','perm-elib'],talon:['tal-nr','tal-vin','tal-marca','tal-model','tal-an','tal-cmc','tal-kw','tal-comb','tal-culoare']};
 var _DOC_NM={buletin:'buletinul',permis:'permisul',talon:'talonul'};
 function docCardView(k){
   if(localStorage.getItem('doc_img_'+k)){ viewDocImg(k); return; }
   var data={}; try{ data=JSON.parse(localStorage.getItem('docdate_'+k)||'{}'); }catch(e){}
-  var labels={'bul-nume':'Nume','bul-cnp':'CNP','bul-dob':'Data nașterii','bul-serie':'Seria și nr.','bul-adresa':'Adresa','bul-judet':'Județ','bul-exp':'Valabil până la','perm-nr':'Număr permis','perm-data':'Data eliberării','perm-exp':'Valabil până la','perm-cat':'Categorii','perm-elib':'Eliberat de','tal-nr':'Nr. înmatriculare','tal-vin':'VIN','tal-marca':'Marca','tal-model':'Model','tal-an':'An','tal-cmc':'Capacitate (cmc)','tal-kw':'Putere (kW)','tal-comb':'Combustibil','tal-culoare':'Culoare'};
+  var labels={'bul-nume':'Nume','bul-cnp':'CNP','bul-dob':'Data nașterii','bul-serie':'Seria și nr.','bul-adresa':'Adresa','bul-oras':'Localitate','bul-judet':'Județ','bul-exp':'Valabil până la','perm-nr':'Număr permis','perm-data':'Data eliberării','perm-exp':'Valabil până la','perm-cat':'Categorii','perm-elib':'Eliberat de','tal-nr':'Nr. înmatriculare','tal-vin':'VIN','tal-marca':'Marca','tal-model':'Model','tal-an':'An','tal-cmc':'Capacitate (cmc)','tal-kw':'Putere (kW)','tal-comb':'Combustibil','tal-culoare':'Culoare'};
   var rows=Object.keys(data).filter(function(x){return data[x];}).map(function(x){return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--b2);font-size:13px"><span style="color:var(--t3)">'+(labels[x]||x)+'</span><b style="text-align:right;word-break:break-word">'+String(data[x]).replace(/</g,'&lt;')+'</b></div>';}).join('')||'<div style="color:var(--t3);font-size:13px">Nu sunt date salvate.</div>';
   _docModal('📄 Datele din '+_DOC_NM[k],rows+'<div style="font-size:11px;color:var(--t3);margin-top:10px">Nu ai încărcat o poză a documentului. Poți adăuga una din „Editează”.</div>',[['Închide','btn-ghost','_docModalClose()'],['✏️ Editează','btn-primary',"_docModalClose();docCardEdit('"+k+"')"]]);
 }
