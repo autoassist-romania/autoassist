@@ -106,7 +106,7 @@ async function extractDocData(type, imageDataUrl) {
   try{ return await _extractDocDataInner(type, imageDataUrl); }
   catch(e){
     console.warn('OCR doc excepție:', e);
-    _docDiag(type,'⚠️ <b>Scanarea a eșuat înainte de a ajunge la server.</b> Eroare: '+String(e&&e.message||e).replace(/</g,'&lt;')+'<br>Poți completa manual câmpurile și apăsa Salvează.');
+    _docDiag(type,_docFriendlyFail(type,String(e&&e.message||e)));
   }
 }
 
@@ -116,7 +116,7 @@ async function _extractDocDataInner(type, imageDataUrl) {
   for(const u of _arr){ const sm=await _docResize(u,1600); _blocks.push({type:'image',source:{type:'base64',media_type:sm.split(';')[0].split(':')[1],data:sm.split(',')[1]}}); }
   const ctx = 'Utilizatorul își încarcă propriul document în aplicația AutoAssist, ca formularele lui să fie completate automat. Transcrie exact textul tipărit pe document. Dacă un câmp nu se vede clar, pune "" pentru el. '+(_blocks.length>1?'Primești DOUĂ poze (fața și verso) ale aceluiași document: combină informațiile din ambele. ':'');
   const prompts = {
-    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "strada, număr, bloc, scară, etaj, apartament (fără localitate)", "oras": "localitatea/orașul domiciliului, ex: Găești", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)" }. Răspunde DOAR cu JSON valid.',
+    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "strada, număr, bloc, scară, etaj, apartament (fără localitate)", "oras": "localitatea/orașul domiciliului, ex: Găești", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)", "mrz2": "a doua linie din banda MRZ de jos (șirul cu <), transcrisă exact, caracter cu caracter" }. Păstrează exact literele și cifrele din adresă (ex: sc.C6 rămâne C6, nu 06). Răspunde DOAR cu JSON valid.',
     permis: ctx+'Document: permis de conducere românesc (fața: câmpurile 1-5; verso: tabelul categoriilor cu câmpurile 9, 10, 11, 12). Returnează JSON: { "nr": "numărul permisului (câmpul 5)", "data": "data eliberării YYYY-MM-DD (câmpul 4a)", "exp": "data expirării YYYY-MM-DD (câmpul 4b)", "elib": "autoritatea emitentă (câmpul 4c)", "cats": [ { "cat": "categoria, ex: B", "data": "data de la care e valabilă categoria YYYY-MM-DD (câmpul 10)", "exp": "data expirării categoriei YYYY-MM-DD (câmpul 11)", "restr": "restricții/mențiuni (câmpul 12) sau \"\"" } ] }. Include în "cats" TOATE categoriile care apar scrise pe permis (și cele fără date). Răspunde DOAR cu JSON valid.',
     talon: ctx+'Document: certificat de înmatriculare (talon) românesc. Returnează JSON: { "nr": "număr de înmatriculare (A)", "vin": "serie șasiu (E)", "marca": "(D.1)", "model": "(D.3)", "an": "anul fabricației", "cmc": "capacitate cilindrică (P.1)", "kw": "putere kW (P.2)", "combustibil": "Benzină / Motorină / Hibrid / Electric / GPL", "culoare": "(R)" }. Răspunde DOAR cu JSON valid.'
   };
@@ -141,7 +141,9 @@ async function _extractDocDataInner(type, imageDataUrl) {
       lastReply = await ask(attempt===0 ? prompts[type] : prompts[type]+' Este o transcriere de text pentru completarea unui formular, nu identificarea persoanei. Completează tot ce poți citi.');
       const jm = lastReply.replace(/```json|```/g,'').match(/\{[\s\S]*\}/);
       if(!jm){ lastErr='răspuns fără date'; continue; }
-      const n = fillDocFields(type, JSON.parse(jm[0]));
+      let _obj = JSON.parse(jm[0]);
+      if(type==='buletin'){ try{ _obj = await _docFixBuletin(_obj,_arr); }catch(e){} }
+      const n = fillDocFields(type, _obj);
       if(n>0){
         try{ var dg0=document.getElementById('ocr-diag-'+type); if(dg0) dg0.remove(); }catch(e){}
         try{ _docSaveSilent(type); }catch(e){}
@@ -156,9 +158,9 @@ async function _extractDocDataInner(type, imageDataUrl) {
   try{
     var dg=document.getElementById('ocr-diag-'+type);
     if(!dg){ var pv=document.getElementById(type+'-preview'); if(pv){ dg=document.createElement('div'); dg.id='ocr-diag-'+type; dg.style.cssText='margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(255,170,0,0.1);border:1px solid rgba(255,170,0,0.35);font-size:12px;color:var(--t2);line-height:1.5;word-break:break-word'; pv.parentNode.insertBefore(dg,pv.nextSibling); } }
-    if(dg) dg.innerHTML='⚠️ <b>Scanarea nu a completat datele.</b> Motiv: '+String(lastErr||'necunoscut').replace(/</g,'&lt;')+(lastReply?'<br>Răspuns AI: <i>'+String(lastReply).slice(0,160).replace(/</g,'&lt;')+'</i>':'')+'<br>Poți completa manual câmpurile de mai jos și apăsa Salvează.';
+    _docDiag(type,_docFriendlyFail(type,lastErr),false);
   }catch(e){}
-  showNotification('💡 Completare manuală', 'Nu am putut citi documentul ('+lastErr+'). Încearcă o poză mai clară, cu lumină bună, sau completează manual.');
+  showNotification('💡 Completare manuală', 'Nu am putut citi datele din poză. Refă poza sau completează manual.');
 }
 
 function fillDocFields(type, data) {
@@ -393,8 +395,8 @@ async function scanAltDoc(id,dataUrl,mode,autoTip){
     else{ if(autoTip && o.tip && _ALT_TIPURI.indexOf(o.tip)>=0){ d.tip=o.tip; n++; } if(o.desc && !d.desc){ d.desc=String(o.desc).slice(0,90); n++; } }
     localStorage.setItem('altdocs',JSON.stringify(list)); renderAltDocs(); try{ renderDocCards(); }catch(e){}
     if(n){ _altDiag(''); showNotification('✅ Date extrase!','Am completat '+n+' câmpuri'+(dt?' (valabil până la '+new Date(dt).toLocaleDateString('ro-RO')+')':'')+'. Verifică-le în listă.'); }
-    else _altDiag('⚠️ <b>Nu am găsit date citibile.</b> Documentul e salvat; încearcă o poză mai clară sau completează manual.');
-  }catch(e){ _altDiag('⚠️ <b>Scanarea nu a mers:</b> '+String(e.message||e).replace(/</g,'&lt;')+'<br>Documentul e salvat, îl poți completa manual.'); }
+    else _altDiag('⚠️ <b>Nu am putut citi datele din poză.</b> Documentul e salvat. Încearcă o poză mai clară, de aproape, cu lumină bună, sau completează manual.');
+  }catch(e){ _altDiag('⚠️ <b>Nu am putut citi datele.</b> '+(/fetch|network|Failed|internet/i.test(String(e&&e.message||e))?'Verifică conexiunea la internet și încearcă din nou.':'Documentul e salvat; îl poți completa manual.')); }
 }
 function _altCtx(){
   const sel = document.getElementById('altdoc-tip')?.value || '__auto';
@@ -1126,7 +1128,7 @@ function _docUploadVis(){
     var dz=inp.parentElement, btn=dz&&dz.nextElementSibling;
     var has=!!localStorage.getItem('doc_img_'+t), hide=has && !window.myFleet;
     if(dz) dz.style.display=hide?'none':'';
-    if(btn && btn.tagName==='BUTTON') btn.style.display=hide?'none':'';
+    if(btn) btn.style.display=hide?'none':'';
   });
 }
 setInterval(function(){ var s=document.getElementById('sec-docpersonale'); if(s&&s.classList.contains('active')){ try{ _docUploadVis(); }catch(e){} } },400);
@@ -1224,6 +1226,7 @@ function docWizard(type,opts){
     +'<input type="file" id="wz-cam" accept="image/*" capture="environment" style="display:none" onchange="wzPick(this)">'
     +'<input type="file" id="wz-file" accept="image/*" style="display:none" onchange="wzPick(this)"></div>');
   wzRender();
+  if(opts.auto){ var _el=document.getElementById(opts.auto==='cam'?'wz-cam':'wz-file'); if(_el) _el.click(); }
 }
 function wzClose(){ var m=document.getElementById('doc-wz'); if(m) m.remove(); _WZ=null; }
 function wzRender(){
@@ -1273,7 +1276,7 @@ async function _wzFinishDoc(type,imgs,scan,clear){
   else{ _docDiag(type,'✅ Poza a fost salvată. Datele au rămas neschimbate — modifică-le manual mai jos și apasă <b>Salvează</b>.',true); try{ _docSaveSilent(type); }catch(e){} }
   try{ renderDocCards(); }catch(e){}
 }
-window.docReplaceGo=function(k,mode){ _docModalClose(); docWizard(k,{scan:mode!=='manual',clear:mode==='auto-replace'}); };
+window.docReplaceGo=function(k,mode){ _docModalClose(); setTimeout(function(){ docWizard(k,{scan:mode!=='manual',clear:mode==='auto-replace'}); },350); };
 
 /* ═══════════ PERMIS: categorii dinamice (câte are persoana) ═══════════ */
 window._permCats=window._permCats||[];
@@ -1294,3 +1297,65 @@ function permCatSet(i,k,v){ var L=window._permCats||[]; if(!L[i]) return; L[i][k
 function permCatDel(i){ (window._permCats||[]).splice(i,1); permCatsRender(); }
 function permCatAdd(){ (window._permCats=window._permCats||[]).push({cat:'',data:'',exp:'',restr:''}); permCatsRender(); }
 document.addEventListener('DOMContentLoaded',function(){ try{ permCatsRender(); }catch(e){} });
+
+
+/* ═══════════ Butonul „Înapoi" al telefonului închide pop-up-ul, nu iese din aplicație ═══════════ */
+var _aaOv={};
+function _aaPush(k){ if(_aaOv[k]) return; _aaOv[k]=1; try{ var st=(typeof _navStack!=='undefined'&&_navStack.length)?_navStack:['dashboard']; history.pushState({sec:st[st.length-1],idx:st.length-1,ov:k},'',location.href); }catch(e){} }
+function _aaPop(k){ if(!_aaOv[k]) return; _aaOv[k]=0; window._aaSkipPop=(window._aaSkipPop||0)+1; try{ history.back(); }catch(e){} }
+window.addEventListener('popstate',function(){
+  if(window._aaSkipPop>0){ window._aaSkipPop--; return; }
+  if(_aaOv.wz){ _aaOv.wz=0; var w=document.getElementById('doc-wz'); if(w) w.remove(); _WZ=null; return; }
+  if(_aaOv.md){ _aaOv.md=0; var m=document.getElementById('doc-card-modal'); if(m) m.remove(); return; }
+});
+(function(){
+  var _dw=window.docWizard; window.docWizard=function(){ _aaPush('wz'); return _dw.apply(this,arguments); };
+  var _wc=window.wzClose; window.wzClose=function(){ var had=!!document.getElementById('doc-wz'); _wc.apply(this,arguments); if(had) _aaPop('wz'); };
+  var _dm=window._docModal; window._docModal=function(){ var m=document.getElementById('doc-card-modal'); if(m) m.remove(); _aaPush('md'); return _dm.apply(this,arguments); };
+  var _dc=window._docModalClose; window._docModalClose=function(){ var m=document.getElementById('doc-card-modal'); if(m){ m.remove(); _aaPop('md'); } };
+})();
+
+
+/* ═══════════ BULETIN: CNP verificat (cifra de control) + data nașterii din CNP/MRZ, nu „din ochi" ═══════════ */
+function _cnpOk(c){ c=String(c||'').replace(/\D/g,''); if(c.length!==13||!/^[1-8]/.test(c)) return false; var w=[2,7,9,1,4,6,3,5,8,2,7,9],sm=0; for(var i=0;i<12;i++) sm+=w[i]*(+c[i]); var r=sm%11; if(r===10) r=1; return r===+c[12]; }
+function _cnpDob(c){
+  if(!_cnpOk(c)) return '';
+  var s=+c[0], yy=+c.slice(1,3), mm=c.slice(3,5), dd=c.slice(5,7), cur=(new Date().getFullYear())%100, cc=(s<=2)?19:(s<=4)?18:(s<=6)?20:(yy>cur?19:20);
+  return (cc*100+yy)+'-'+mm+'-'+dd;
+}
+function _mrzDates(m,cnp){
+  m=String(m||'').replace(/\s/g,''); var o={};
+  var i=m.search(/ROU\d{6}/); if(i<0) i=m.search(/\d{6}\d[MF<]\d{6}/)-3; 
+  var mm=m.match(/(\d{6})\d[MF<](\d{6})\d/); if(!mm) return o;
+  function full(d,isExp){ var yy=+d.slice(0,2), cur=(new Date().getFullYear())%100; var cc=isExp?20:((cnp&&/^[12]/.test(cnp))?19:(yy>cur?19:20)); return (cc*100+yy)+'-'+d.slice(2,4)+'-'+d.slice(4,6); }
+  o.dob=full(mm[1],false); o.exp=full(mm[2],true); return o;
+}
+async function _docFixBuletin(o,imgs){
+  var cnp=String(o.cnp||'').replace(/\D/g,''), mrz=o.mrz2||'';
+  if(!_cnpOk(cnp)){
+    var prompts=[
+      'Citește DOAR CNP-ul (13 cifre, începe cu 1-8) de pe fața buletinului, de lângă eticheta CNP, cifră cu cifră, cu atenție. Returnează JSON: {"cnp":"...","mrz2":"a doua linie din banda MRZ de jos, exact"}.',
+      'Transcrie cu mare atenție, cifră cu cifră: (1) CNP-ul de lângă eticheta CNP (13 cifre) și (2) a doua linie din banda MRZ de jos. Returnează JSON: {"cnp":"...","mrz2":"..."}.'
+    ];
+    for(var k=0;k<prompts.length && !_cnpOk(cnp);k++){
+      try{ var r=await _aiOcrJson2(imgs,prompts[k]); var c2=String(r.cnp||'').replace(/\D/g,''); if(_cnpOk(c2)) cnp=c2; if(r.mrz2 && !mrz) mrz=r.mrz2; }catch(e){}
+    }
+  }
+  var out=Object.assign({},o); delete out.mrz2;
+  if(_cnpOk(cnp)){ out.cnp=cnp; out.dob=_cnpDob(cnp); }
+  else{
+    delete out.cnp;
+    var md=_mrzDates(mrz,''); out.dob=md.dob||''; // data din banda MRZ (mai fiabilă); dacă nu există, nu completăm o dată greșită
+    if(!out.dob) delete out.dob;
+  }
+  if(!out.exp){ var me=_mrzDates(mrz,cnp); if(me.exp) out.exp=me.exp; }
+  return out;
+}
+
+
+function _docFriendlyFail(type,err){
+  var net=/fetch|network|Failed|internet|conexiune/i.test(String(err||'')), auth=/autentific/i.test(String(err||'')), lim=/limit/i.test(String(err||''));
+  var msg=lim?'Ai atins limita zilnică de scanări AI. Poți completa manual sau încerca mâine.':auth?'Trebuie să fii autentificat ca să scanezi documente.':net?'Nu am putut contacta serverul. Verifică internetul și încearcă din nou.':'Nu am reușit să citesc datele din poză. Fă poza mai aproape, cu lumină bună, fără reflexii, cu tot documentul vizibil.';
+  try{ console.warn('OCR doc eșuat ('+type+'):',err); }catch(e){}
+  return '⚠️ <b>Nu s-au completat datele.</b><br>'+msg+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="docWizard(\''+type+'\',{scan:true})">📷 Refă pozele</button><button class="btn btn-ghost btn-sm" onclick="_docDiag(\''+type+'\',\'\')">✍️ Completez manual</button></div>';
+}
