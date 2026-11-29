@@ -760,7 +760,7 @@ function renderDocCards(){
     {k:'permis',vezi:'permisul',ic:'🚘',nm:'Permis auto',has:!!(p['perm-nr']||p['perm-exp']),line:(p['perm-nr']||'')+(p['perm-cat']?' · cat. '+p['perm-cat']:''),exp:p['perm-exp'],expLabel:'Valabil până la'},
     {k:'talon',vezi:'talonul',ic:'📄',nm:'Talon mașină',has:!!(t['tal-nr']||t['tal-marca']),line:((t['tal-marca']||'')+' '+(t['tal-model']||'')).trim()+(t['tal-nr']?' · '+t['tal-nr']:''),exp:null}
   ];
-  defs=defs.filter(function(d){ return d.k!=='talon' || d.has || !!localStorage.getItem('doc_img_talon'); });
+  defs=defs.filter(function(d){ return d.k!=='talon'; });
   var h=defs.map(function(d){
     var img=!!localStorage.getItem('doc_img_'+d.k), z=_docZile(d.exp), badge='';
     if(z!==null){ var col=z<0?'var(--red)':z<=60?'var(--amber)':'var(--green)'; badge='<div style="font-size:12px;font-weight:700;color:'+col+';margin-top:4px">'+(z<0?'Expirat de '+(-z)+' zile':d.expLabel+': '+new Date(d.exp).toLocaleDateString('ro-RO')+' ('+z+' zile)')+'</div>'; }
@@ -773,6 +773,12 @@ function renderDocCards(){
         : '<button class="btn btn-primary btn-sm" onclick="docCardEdit(\''+d.k+'\')">➕ Adaugă</button>')
       +'</div></div>';
   }).join('');
+  var _cl=[],_mine=[],_uid=null; try{ _uid=_udUid(); _cl=_udCars()||[]; _mine=(_udRows||[]).filter(function(r){return r.owner_id===_uid && r.kind==='talon';}); }catch(e){}
+  var _nT=_cl.filter(function(c){return _mine.some(function(r){return String(r.car_id)===String(c.id);});}).length;
+  var _one=_cl.length===1, _many=_cl.length>1;
+  var _tSt=!_cl.length?'<span style="font-size:11px;color:var(--t3)">Nicio mașină în garaj</span>':(_nT?'<span style="font-size:11px;font-weight:700;color:var(--green)">✅ '+(_one?'Salvat':_nT+' din '+_cl.length+' mașini')+'</span>':'<span style="font-size:11px;color:var(--t3)">Neadăugat încă</span>');
+  var _tBtn=!_cl.length?'<button class="btn btn-ghost btn-sm" onclick="goTo(\'garaj\')">🚗 Garajul meu</button>':(_one?(_nT?'<button class="btn btn-primary btn-sm" onclick="udView(\''+_mine[0].id+'\')">👁️ Vezi talonul</button><button class="btn btn-ghost btn-sm" onclick="udEditTalon('+_cl[0].id+')">✏️</button>':'<button class="btn btn-primary btn-sm" onclick="udEditTalon('+_cl[0].id+')">➕ Adaugă talon</button>'):'<button class="btn btn-primary btn-sm" onclick="udToggleTalons()">👁️ Vezi taloanele</button>');
+  h+='<div class="card" style="margin:0;padding:10px 12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">📄</div><div><div style="font-weight:800;font-size:14px">Talon mașină</div>'+_tSt+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+_tBtn+'</div></div>';
   h+='<div class="card" style="margin:0;padding:10px 12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">📁</div><div><div style="font-weight:800;font-size:14px">Alte documente</div><span style="font-size:11px;font-weight:700;color:'+(alt.length?'var(--green)':'var(--t3)')+'">'+(alt.length?'✅ '+alt.length+' salvate':'Neadăugat încă')+'</span></div></div>'
     +'<div style="font-size:12px;color:var(--t2);min-height:16px">Polițe, contracte, facturi, alte fișiere</div>'
     +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="docCardEdit(\'altele\')">'+(alt.length?'✏️ Gestionează':'➕ Adaugă')+'</button></div></div>';
@@ -884,7 +890,7 @@ function udRender(){
   var uid=_udUid(), carsL=_udCars(), mine=_udRows.filter(function(r){return r.owner_id===uid;}), h='';
   if(!uid){ box.innerHTML=''; box._h=''; return; }
   var admin=_udIsAdmin();
-  h+='<div style="font-weight:800;font-size:14px;margin:2px 0 6px">📄 Taloane pe mașini</div>';
+  h+='<div id="ud-talons" style="display:'+(window._udTalonsOpen?'block':'none')+'"><div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px"><div style="font-weight:800;font-size:14px">📄 Taloane pe mașini</div><button class="btn btn-ghost btn-sm" onclick="udToggleTalons(false)">✖ Închide</button></div>';
   if(!carsL.length){
     h+='<div class="card" style="margin:0 0 14px;padding:14px;font-size:13px;color:var(--t2)">Nu ai nicio mașină în garaj. Adaugă o mașină și apoi îi poți atașa talonul aici.</div>';
   } else {
@@ -901,6 +907,7 @@ function udRender(){
     });
     h+='</div>';
   }
+  h+='</div>';
   if(window.myFleet){
     var others=_udRows.filter(function(r){return r.owner_id!==uid;});
     h+='<div style="font-weight:800;font-size:15px;margin:4px 0 4px">👥 Actele flotei '+_udEsc(window.myFleet.name||'')+'</div>';
@@ -925,6 +932,7 @@ function udRender(){
   }
   if(box._h!==h){ box.innerHTML=h; box._h=h; }
 }
+function udToggleTalons(v){ window._udTalonsOpen=(typeof v==='boolean')?v:!window._udTalonsOpen; try{ udRender(); }catch(e){} var el=document.getElementById('ud-talons'); if(el&&window._udTalonsOpen) el.scrollIntoView({behavior:'smooth',block:'start'}); }
 function udGoCar(id){ if(typeof openCar==='function') openCar(id); }
 function udGoDriver(){ if(typeof goTo==='function') goTo('flota'); setTimeout(function(){ try{ fleetTab('membri'); }catch(e){} },400); }
 async function udView(id){
