@@ -111,13 +111,13 @@ async function extractDocData(type, imageDataUrl) {
 }
 
 async function _extractDocDataInner(type, imageDataUrl) {
-  const small = await _docResize(imageDataUrl,1600);
-  const base64 = small.split(',')[1];
-  const mimeType = small.split(';')[0].split(':')[1];
-  const ctx = 'Utilizatorul își încarcă propriul document în aplicația AutoAssist, ca formularele lui să fie completate automat. Transcrie exact textul tipărit pe document. Dacă un câmp nu se vede clar, pune "" pentru el. ';
+  const _arr = Array.isArray(imageDataUrl)?imageDataUrl:[imageDataUrl];
+  const _blocks = [];
+  for(const u of _arr){ const sm=await _docResize(u,1600); _blocks.push({type:'image',source:{type:'base64',media_type:sm.split(';')[0].split(':')[1],data:sm.split(',')[1]}}); }
+  const ctx = 'Utilizatorul își încarcă propriul document în aplicația AutoAssist, ca formularele lui să fie completate automat. Transcrie exact textul tipărit pe document. Dacă un câmp nu se vede clar, pune "" pentru el. '+(_blocks.length>1?'Primești DOUĂ poze (fața și verso) ale aceluiași document: combină informațiile din ambele. ':'');
   const prompts = {
     buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "strada, număr, bloc, scară, etaj, apartament (fără localitate)", "oras": "localitatea/orașul domiciliului, ex: Găești", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)" }. Răspunde DOAR cu JSON valid.',
-    permis: ctx+'Document: permis de conducere românesc. Returnează JSON: { "nr": "numărul permisului (câmpul 5)", "data": "data eliberării YYYY-MM-DD (câmpul 4a)", "exp": "data expirării YYYY-MM-DD (câmpul 4b)", "categorii": "categoriile, ex: B", "elib": "autoritatea emitentă (câmpul 4c)" }. Răspunde DOAR cu JSON valid.',
+    permis: ctx+'Document: permis de conducere românesc (fața: câmpurile 1-5; verso: tabelul categoriilor cu câmpurile 9, 10, 11, 12). Returnează JSON: { "nr": "numărul permisului (câmpul 5)", "data": "data eliberării YYYY-MM-DD (câmpul 4a)", "exp": "data expirării YYYY-MM-DD (câmpul 4b)", "elib": "autoritatea emitentă (câmpul 4c)", "cats": [ { "cat": "categoria, ex: B", "data": "data de la care e valabilă categoria YYYY-MM-DD (câmpul 10)", "exp": "data expirării categoriei YYYY-MM-DD (câmpul 11)", "restr": "restricții/mențiuni (câmpul 12) sau \"\"" } ] }. Include în "cats" TOATE categoriile care apar scrise pe permis (și cele fără date). Răspunde DOAR cu JSON valid.',
     talon: ctx+'Document: certificat de înmatriculare (talon) românesc. Returnează JSON: { "nr": "număr de înmatriculare (A)", "vin": "serie șasiu (E)", "marca": "(D.1)", "model": "(D.3)", "an": "anul fabricației", "cmc": "capacitate cilindrică (P.1)", "kw": "putere kW (P.2)", "combustibil": "Benzină / Motorină / Hibrid / Electric / GPL", "culoare": "(R)" }. Răspunde DOAR cu JSON valid.'
   };
   if(!prompts[type]) return;
@@ -125,9 +125,9 @@ async function _extractDocDataInner(type, imageDataUrl) {
   async function ask(text){
     const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent', {
       method:'POST', headers:{'Content-Type':'application/json','Authorization':token},
-      body: JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:700,
+      body: JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:1400,
         system:'Ești un sistem OCR pentru documente românești. Returnezi DOAR JSON valid, fără explicații.',
-        messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mimeType,data:base64}},{type:'text',text:text}]}] })
+        messages:[{role:'user',content:_blocks.concat([{type:'text',text:text}])}] })
     });
     const data = await res.json();
     if(data.error) throw new Error(typeof data.error==='string'?data.error:(data.error.message||'eroare server'));
@@ -177,6 +177,11 @@ function fillDocFields(type, data) {
     if(c.length===13 && /^[1-8]/.test(c)){ var w=[2,7,9,1,4,6,3,5,8,2,7,9], sm=0; for(var i=0;i<12;i++) sm+=w[i]*(+c[i]); var r=sm%11; if(r===10) r=1; okc=(r===+c[12]); }
     if(okc){ data.cnp=c; } else { delete data.cnp; window._docCnpBad=true; try{ showNotification('⚠️ CNP necitit corect','Scrie CNP-ul manual, nu am reușit să-l citesc sigur din poză.'); }catch(e){} }
   }
+  if(type==='permis' && Array.isArray(data.cats)){
+    window._permCats=data.cats.filter(function(c){return c&&String(c.cat||'').trim();}).map(function(c){ return {cat:String(c.cat).trim().toUpperCase(),data:_docDate(c.data,false),exp:_docDate(c.exp,true),restr:String(c.restr||'').trim()}; });
+    if(window._permCats.length){ data.categorii=window._permCats.map(function(c){return c.cat;}).join(', '); }
+    try{ permCatsRender(); }catch(e){}
+  }
   let n=0;
   Object.entries(ids).forEach(([id,k])=>{ const el=document.getElementById(id); let v=data[k]; if(el && v!==undefined && v!==null && String(v).trim()){ el.value=String(v).trim(); n++; } });
   Object.entries(dates).forEach(([id,[k,last]])=>{ const el=document.getElementById(id); const v=_docDate(data[k],last); if(el && v){ el.value=v; n++; } });
@@ -186,6 +191,7 @@ function fillDocFields(type, data) {
     if(el){ const map=c.indexOf('motorin')>=0||c.indexOf('diesel')>=0?'motorin':c.indexOf('benzin')>=0||c.indexOf('petrol')>=0?'benzin':c.indexOf('hibrid')>=0||c.indexOf('hybrid')>=0?'hibrid':c.indexOf('electric')>=0?'electric':c.indexOf('gpl')>=0||c.indexOf('lpg')>=0?'gpl':c;
       for(let o of el.options){ if(_docNorm(o.value||o.text).indexOf(map)===0){ el.value=o.value||o.text; n++; break; } } }
   }
+  if(type==='permis' && window._permCats && window._permCats.length) n+=window._permCats.length;
   return n;
 }
 
@@ -200,6 +206,7 @@ function saveDocDate(type) {
     const el = document.getElementById(id);
     if(el) data[id] = el.value;
   });
+  if(type==='permis') data['perm-cats']=window._permCats||[];
   localStorage.setItem('docdate_'+type, JSON.stringify(data));
   const status = document.getElementById(type.substring(0,3)+'-status') || document.getElementById('tal-status') || document.getElementById('perm-status') || document.getElementById('bul-status');
   if(status) {
@@ -214,9 +221,10 @@ function saveDocDate(type) {
 
 function loadDocData(type) {
   const saved = JSON.parse(localStorage.getItem('docdate_'+type)||'{}');
+  if(type==='permis'){ window._permCats=Array.isArray(saved['perm-cats'])?saved['perm-cats']:[]; try{ permCatsRender(); }catch(e){} }
   Object.entries(saved).forEach(([id, val]) => {
     const el = document.getElementById(id);
-    if(el && val) el.value = val;
+    if(el && val && typeof val==='string') el.value = val;
   });
   const img = localStorage.getItem('doc_img_'+type);
   if(img) {
@@ -388,31 +396,34 @@ async function scanAltDoc(id,dataUrl,mode,autoTip){
     else _altDiag('⚠️ <b>Nu am găsit date citibile.</b> Documentul e salvat; încearcă o poză mai clară sau completează manual.');
   }catch(e){ _altDiag('⚠️ <b>Scanarea nu a mers:</b> '+String(e.message||e).replace(/</g,'&lt;')+'<br>Documentul e salvat, îl poți completa manual.'); }
 }
+function _altCtx(){
+  const sel = document.getElementById('altdoc-tip')?.value || '__auto';
+  const mode = window._altMode || null, autoTip = !mode && sel==='__auto';
+  return { mode, autoTip, tip: mode || (autoTip ? 'Altele' : sel), exp: document.getElementById('altdoc-exp')?.value || '', desc: document.getElementById('altdoc-desc')?.value || '' };
+}
+async function _altSave(fileName, mime, data, c){
+  const isImg = /^data:image\//.test(data);
+  if(isImg){ try{ data = await _docResize(data,1800); }catch(x){} }
+  const id = Date.now() + Math.random();
+  const list = JSON.parse(localStorage.getItem('altdocs')||'[]');
+  list.unshift({ id, tip:c.tip, exp:c.exp, desc:c.desc, name:fileName, type: isImg?'image/jpeg':mime, data });
+  try{ localStorage.setItem('altdocs', JSON.stringify(list)); }
+  catch(x){ showNotification('⚠️ Memorie plină','Documentul nu a încăput în browser. Șterge un document vechi.'); return; }
+  renderAltDocs(); try{ renderDocCards(); }catch(x){}
+  if(isImg) scanAltDoc(id, data, c.mode, c.autoTip);
+  else _altDiag('ℹ️ PDF-urile nu se scanează automat. Documentul e salvat; completează valabilitatea manual dacă vrei alertă.',true);
+}
+function altCamWizard(){
+  const c=_altCtx();
+  docWizard(c.mode?'rovinieta':'altele',{finish:async function(imgs){ await _altSave('poza-'+Date.now()+'.jpg','image/jpeg',imgs[0],c); }});
+}
 function addAltDoc(input) {
   const files = Array.from(input.files);
   if(!files.length) return;
-  const sel = document.getElementById('altdoc-tip')?.value || '__auto';
-  const mode = window._altMode || null;
-  const autoTip = !mode && sel==='__auto';
-  const tip = mode || (autoTip ? 'Altele' : sel);
-  const exp = document.getElementById('altdoc-exp')?.value || '';
-  const desc = document.getElementById('altdoc-desc')?.value || '';
-
+  const c=_altCtx();
   files.forEach(file => {
     const reader = new FileReader();
-    reader.onload = async e => {
-      let data = e.target.result;
-      const isImg = /^data:image\//.test(data);
-      if(isImg){ try{ data = await _docResize(data,1800); }catch(x){} }
-      const id = Date.now() + Math.random();
-      const list = JSON.parse(localStorage.getItem('altdocs')||'[]');
-      list.unshift({ id, tip, exp, desc, name: file.name, type: isImg?'image/jpeg':file.type, data });
-      try{ localStorage.setItem('altdocs', JSON.stringify(list)); }
-      catch(x){ showNotification('⚠️ Memorie plină','Documentul nu a încăput în browser. Șterge un document vechi.'); return; }
-      renderAltDocs(); try{ renderDocCards(); }catch(x){}
-      if(isImg) scanAltDoc(id, data, mode, autoTip);
-      else _altDiag('ℹ️ PDF-urile nu se scanează automat. Documentul e salvat; completează valabilitatea manual dacă vrei alertă.',true);
-    };
+    reader.onload = e => { _altSave(file.name, file.type, e.target.result, c); };
     reader.readAsDataURL(file);
   });
   input.value = '';
@@ -901,6 +912,7 @@ function docPhotoDeleteDo(k){
 function _docSaveSilent(type){
   var f=_DOC_FIELDS[type]||[], data={};
   f.forEach(function(id){ var el=document.getElementById(id); if(el) data[id]=el.value; });
+  if(type==='permis') data['perm-cats']=window._permCats||[];
   localStorage.setItem('docdate_'+type, JSON.stringify(data));
   try{ setTimeout(function(){ if(typeof udSyncPersonal==='function') udSyncPersonal(type); },400); }catch(e){}
 }
@@ -1010,21 +1022,23 @@ function udEditTalon(carId){
   if(!t){ d={'tal-nr':c.plate||'','tal-marca':c.brand||'','tal-model':c.model||'','tal-an':c.year||''}; }
   _udDraft={carId:carId,id:t?t.id:null,path:t?t.file_path:null,img:null};
   var body='<div style="font-size:12px;color:var(--t3);margin-bottom:10px">Talon pentru <b>'+_udEsc(_udCarName(carId))+'</b></div>'
-    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><label class="btn btn-primary" style="text-align:center;cursor:pointer;padding:14px 6px">📷 Fă poză<input type="file" accept="image/*" capture="environment" style="display:none" onchange="udPickImg(this)"></label><label class="btn btn-ghost" style="text-align:center;cursor:pointer;padding:14px 6px;border:1px dashed var(--b1)">📎 Încarcă poză<input type="file" accept="image/*" style="display:none" onchange="udPickImg(this)"></label></div><div id="ud-scan-st" style="font-size:12px;color:var(--t3);margin-bottom:8px">'+(t&&t.file_path?'Are deja o poză salvată (alege alta ca s-o înlocuiești).':'')+'</div>'
+    +'<button class="btn btn-primary btn-full" style="margin-bottom:10px;padding:14px" onclick="docWizard(\'talon\',{finish:udWizardTalon})">📷 Scanează talonul (față + verso)</button><div id="ud-scan-st" style="font-size:12px;color:var(--t3);margin-bottom:8px">'+(t&&t.file_path?'Are deja o poză salvată (alege alta ca s-o înlocuiești).':'')+'</div>'
     +_UD_TAL.map(function(k){ return '<div style="margin-bottom:8px"><div style="font-size:11px;color:var(--t3);margin-bottom:2px">'+_UD_LBL[k]+'</div><input id="ud-f-'+k+'" class="fi" style="width:100%" value="'+_udEsc(d[k]||'')+'"></div>'; }).join('');
   _docModal('📄 '+(t?'Editează talonul':'Adaugă talonul'),body,[['Anulează','btn-ghost','_docModalClose()'],['💾 Salvează','btn-primary','udSaveTalon()']]);
 }
 function _udSt(t,k){ var st=document.getElementById('ud-scan-st'); if(!st) return; st.style.cssText='margin:0 0 10px;padding:12px 14px;border-radius:10px;font-size:14px;font-weight:600;line-height:1.5;color:#fff;background:'+(k===2?'#0b6b47':k===1?'#1f3a8a':'#7a4a00')+';border:2px solid '+(k===2?'#2dffb0':k===1?'#7fa6ff':'#ffc447'); st.textContent=t; }
 async function udPickImg(inp){
   var f=inp.files&&inp.files[0]; if(!f) return;
-  var st=document.getElementById('ud-scan-st'); _udSt('⏳ Se citește talonul… poți aștepta 5–15 secunde',1);
   var du=await new Promise(function(res){ var fr=new FileReader(); fr.onload=function(e){res(e.target.result);}; fr.readAsDataURL(f); });
   var small=await _docResize(du,1800); _udDraft.img=small;
+  await udScan([small]);
+}
+async function udWizardTalon(imgs){ _udDraft.img=await _docStack(imgs); await udScan(imgs); }
+async function udScan(imgs){
+  _udSt('⏳ Se citește talonul… poți aștepta 5–15 secunde',1);
   try{
-    var token=await aaAuthHeader(), b64=small.split(',')[1], mt=small.split(';')[0].split(':')[1];
-    var res=await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent',{method:'POST',headers:{'Content-Type':'application/json','Authorization':token},body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:700,system:'Ești un sistem OCR pentru documente românești. Returnezi DOAR JSON valid, fără explicații.',messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mt,data:b64}},{type:'text',text:'Utilizatorul își încarcă propriul document în AutoAssist ca să completeze formularul. Transcrie exact textul tipărit pe certificatul de înmatriculare (talon) românesc. Returnează JSON: {"nr":"număr înmatriculare (A)","vin":"serie șasiu (E)","marca":"(D.1)","model":"(D.3)","an":"anul fabricației","cmc":"capacitate cilindrică (P.1)","kw":"putere kW (P.2)","combustibil":"(P.3)","culoare":"(R)"}. Dacă un câmp nu se vede, pune "".'}]}]})});
-    var j=await res.json(); var reply=j.reply||''; var m=reply.replace(/```json|```/g,'').match(/\{[\s\S]*\}/);
-    if(!m) throw new Error('fără date'); var o=JSON.parse(m[0]), map={'tal-nr':'nr','tal-vin':'vin','tal-marca':'marca','tal-model':'model','tal-an':'an','tal-cmc':'cmc','tal-kw':'kw','tal-comb':'combustibil','tal-culoare':'culoare'}, n=0;
+    var o=await _aiOcrJson2(imgs,'Document: certificat de înmatriculare (talon) românesc. Returnează JSON: {"nr":"număr înmatriculare (A)","vin":"serie șasiu (E)","marca":"(D.1)","model":"(D.3)","an":"anul fabricației","cmc":"capacitate cilindrică (P.1)","kw":"putere kW (P.2)","combustibil":"(P.3)","culoare":"(R)"}.'), n=0,
+        map={'tal-nr':'nr','tal-vin':'vin','tal-marca':'marca','tal-model':'model','tal-an':'an','tal-cmc':'cmc','tal-kw':'kw','tal-comb':'combustibil','tal-culoare':'culoare'};
     Object.keys(map).forEach(function(id){ var v=o[map[id]], el=document.getElementById('ud-f-'+id); if(el&&v&&String(v).trim()){ el.value=String(v).trim(); n++; } });
     _udSt(n?('✅ Am completat '+n+' câmpuri. Verifică-le înainte de salvare.'):'⚠️ Nu am putut citi datele; completează manual (poza se salvează oricum).',n?2:0);
   }catch(e){ _udSt('⚠️ Nu am putut citi datele ('+(e.message||e)+'). Completează manual; poza se salvează oricum.',0); }
@@ -1165,3 +1179,118 @@ window.docReplaceGo=function(k,mode){
   window._docScan=window._docScan||{}; window._docScan[k]=mode; _docModalClose();
   var f=document.getElementById(k+'-file'); if(f) f.click();
 };
+
+
+/* ═══════════ ASISTENT FOTO (față + verso, confirmare vizibilitate) ═══════════ */
+async function _aiOcrJson2(imgs,prompt){
+  const blocks=[]; for(const u of imgs){ const sm=await _docResize(u,1600); blocks.push({type:'image',source:{type:'base64',media_type:sm.split(';')[0].split(':')[1],data:sm.split(',')[1]}}); }
+  const token=await aaAuthHeader();
+  const res=await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent',{method:'POST',headers:{'Content-Type':'application/json','Authorization':token},
+    body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:1200,system:'Ești un sistem OCR pentru documente românești. Returnezi DOAR JSON valid, fără explicații.',
+      messages:[{role:'user',content:blocks.concat([{type:'text',text:'Utilizatorul își încarcă propriul document în AutoAssist, ca formularele lui să fie completate automat. Transcrie exact textul tipărit. '+(blocks.length>1?'Primești poze cu fața și verso: combină informațiile. ':'')+'Dacă un câmp nu se vede pune "". '+prompt}])}]})});
+  const j=await res.json(); if(j.error) throw new Error(typeof j.error==='string'?j.error:(j.error.message||'eroare server'));
+  const m=String(j.reply||'').replace(/```json|```/g,'').match(/\{[\s\S]*\}/); if(!m) throw new Error('răspuns fără date');
+  return JSON.parse(m[0]);
+}
+function _docStack(imgs){
+  return new Promise(function(res){
+    if(imgs.length<2) return res(imgs[0]);
+    var loaded=[],c=0;
+    imgs.forEach(function(u,i){ var im=new Image(); im.onload=im.onerror=function(){ loaded[i]=im; if(++c===imgs.length) go(); }; im.src=u; });
+    function go(){
+      try{
+        var W=1400, hs=loaded.map(function(im){ return Math.round((im.naturalHeight||1)*Math.min(1,W/(im.naturalWidth||W))); }), ws=loaded.map(function(im){ return Math.round(Math.min(W,im.naturalWidth||W)); });
+        var cv=document.createElement('canvas'); cv.width=Math.max.apply(null,ws); cv.height=hs.reduce(function(a,b){return a+b+8;},0);
+        var g=cv.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,cv.width,cv.height); var y=0;
+        loaded.forEach(function(im,i){ g.drawImage(im,0,y,ws[i],hs[i]); y+=hs[i]+8; });
+        res(cv.toDataURL('image/jpeg',0.85));
+      }catch(e){ res(imgs[0]); }
+    }
+  });
+}
+var _WZ=null;
+var _WZ_SIDES={buletin:['fața','verso (spatele)'],permis:['fața','verso (spatele)'],talon:['fața','verso (spatele)'],rovinieta:['documentul'],altele:['documentul']};
+var _WZ_NM={buletin:'Buletin',permis:'Permis',talon:'Talon',rovinieta:'Rovinietă',altele:'Document'};
+function docWizard(type,opts){
+  opts=opts||{};
+  if(!opts.finish && (type==='buletin'||type==='permis')){
+    var scan=opts.scan!==false, clear=!!opts.clear;
+    opts.finish=function(imgs){ return _wzFinishDoc(type,imgs,scan,clear); };
+  }
+  _WZ={type:type,opts:opts,sides:_WZ_SIDES[type]||['documentul'],i:0,imgs:[],cur:null,busy:false};
+  var m=document.getElementById('doc-wz'); if(m) m.remove();
+  document.body.insertAdjacentHTML('beforeend','<div id="doc-wz" style="position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:99995;display:flex;align-items:center;justify-content:center;padding:14px">'
+    +'<div id="doc-wz-card" style="background:var(--s1);border:1px solid var(--b2);border-radius:16px;max-width:460px;width:100%;max-height:94vh;overflow:auto;padding:18px"></div>'
+    +'<input type="file" id="wz-cam" accept="image/*" capture="environment" style="display:none" onchange="wzPick(this)">'
+    +'<input type="file" id="wz-file" accept="image/*" style="display:none" onchange="wzPick(this)"></div>');
+  wzRender();
+}
+function wzClose(){ var m=document.getElementById('doc-wz'); if(m) m.remove(); _WZ=null; }
+function wzRender(){
+  var card=document.getElementById('doc-wz-card'); if(!card||!_WZ) return;
+  var w=_WZ, side=w.sides[w.i], n=w.sides.length, nm=_WZ_NM[w.type]||'Document';
+  var step=n>1?'<div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px">PASUL '+(w.i+1)+' DIN '+n+'</div>':'';
+  var btn='style="width:100%;padding:15px 10px;margin-top:10px;font-size:15px"';
+  var h=step+'<div style="font-weight:800;font-size:18px;margin-bottom:10px">📄 '+nm+' — '+side+'</div>';
+  if(!w.cur){
+    h+='<div style="font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:6px">Pune documentul pe o suprafață plană, cu lumină bună, fără reflexii. Trebuie să se vadă <b>tot documentul</b>, cu scrisul clar.</div>'
+      +'<button class="btn btn-primary" '+btn+' onclick="document.getElementById(\'wz-cam\').click()">📷 Fă poză '+side+'</button>'
+      +'<button class="btn btn-ghost" '+btn+' onclick="document.getElementById(\'wz-file\').click()">📎 Încarcă poza '+side+' din telefon</button>'
+      +(w.i>0?'<button class="btn btn-ghost" '+btn+' onclick="wzSkip()">⏭️ Treci peste — nu am '+side+'</button>':'')
+      +'<button class="btn btn-ghost" style="width:100%;margin-top:10px;color:var(--t3)" onclick="wzClose()">✖ Anulează</button>';
+  } else {
+    var last=(w.i>=n-1);
+    h+='<img src="'+w.cur+'" style="width:100%;max-height:44vh;object-fit:contain;border-radius:10px;border:1px solid var(--b2);background:#000">'
+      +'<div style="margin:12px 0 2px;padding:12px 14px;border-radius:12px;background:#1f3a8a;border:2px solid #7fa6ff;font-weight:700;font-size:14px;line-height:1.5">👀 Se vede clar? Toate scrisurile sunt vizibile și citibile?</div>'
+      +'<button class="btn btn-primary" '+btn+' onclick="wzOk()">✅ Da, e clară'+(last?' — citește datele':' — continuă')+'</button>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-ghost" style="padding:13px 6px;margin-top:10px" onclick="document.getElementById(\'wz-cam\').click()">📷 Altă poză</button><button class="btn btn-ghost" style="padding:13px 6px;margin-top:10px" onclick="document.getElementById(\'wz-file\').click()">📎 Alt fișier</button></div>'
+      +'<button class="btn btn-ghost" style="width:100%;margin-top:10px;color:var(--t3)" onclick="wzClose()">✖ Anulează</button>';
+  }
+  card.innerHTML=h;
+}
+async function wzPick(inp){
+  var f=inp.files&&inp.files[0]; if(!f||!_WZ) return;
+  var du=await new Promise(function(res){ var fr=new FileReader(); fr.onload=function(e){res(e.target.result);}; fr.readAsDataURL(f); });
+  inp.value='';
+  if(!/^data:image\//.test(du)){ showNotification('⚠️ Doar poze','Pentru scanare alege o poză (JPG/PNG), nu PDF.'); return; }
+  _WZ.cur=await _docResize(du,1800); wzRender();
+}
+function wzOk(){ if(!_WZ||!_WZ.cur) return; _WZ.imgs.push(_WZ.cur); _WZ.cur=null; _WZ.i++; if(_WZ.i<_WZ.sides.length) wzRender(); else wzFinish(); }
+function wzSkip(){ if(!_WZ) return; if(_WZ.imgs.length) wzFinish(); }
+async function wzFinish(){
+  var w=_WZ, card=document.getElementById('doc-wz-card'); if(!w||!card||w.busy) return; w.busy=true;
+  card.innerHTML='<div style="text-align:center;padding:26px 10px"><div style="font-size:44px;display:inline-block;animation:aaspin 1s linear infinite">⏳</div><div style="font-weight:800;font-size:17px;margin-top:12px">Se citesc datele din document…</div><div style="font-size:13px;color:var(--t2);margin-top:6px">Durează 5–15 secunde</div></div>';
+  try{ await w.opts.finish(w.imgs.slice()); wzClose(); }
+  catch(e){ card.innerHTML='<div style="font-weight:800;font-size:16px;margin-bottom:8px">⚠️ Ceva nu a mers</div><div style="font-size:13px;color:var(--t2);margin-bottom:12px">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</div><button class="btn btn-primary" style="width:100%" onclick="wzClose()">Închide</button>'; }
+}
+async function _wzFinishDoc(type,imgs,scan,clear){
+  var stack=await _docStack(imgs);
+  if(clear){ (_DOC_FIELDS[type]||[]).forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; }); if(type==='permis'){ window._permCats=[]; try{permCatsRender();}catch(e){} } }
+  try{ localStorage.setItem('doc_img_'+type, stack); }catch(e){ showNotification('⚠️ Memorie plină','Poza nu a încăput în browser.'); }
+  try{ var oldA=document.getElementById('doc-actions-'+type); if(oldA) oldA.remove(); loadDocData(type); }catch(e){}
+  setTimeout(function(){ try{ udSyncPersonal(type); }catch(e){} },1500);
+  if(scan){ await extractDocData(type, imgs); }
+  else{ _docDiag(type,'✅ Poza a fost salvată. Datele au rămas neschimbate — modifică-le manual mai jos și apasă <b>Salvează</b>.',true); try{ _docSaveSilent(type); }catch(e){} }
+  try{ renderDocCards(); }catch(e){}
+}
+window.docReplaceGo=function(k,mode){ _docModalClose(); docWizard(k,{scan:mode!=='manual',clear:mode==='auto-replace'}); };
+
+/* ═══════════ PERMIS: categorii dinamice (câte are persoana) ═══════════ */
+window._permCats=window._permCats||[];
+function _permCatsSync(){ var el=document.getElementById('perm-cat'); if(el) el.value=(window._permCats||[]).map(function(c){return c.cat;}).filter(Boolean).join(', '); }
+function permCatsRender(){
+  var box=document.getElementById('perm-cats-box'); if(!box) return; var L=window._permCats||[];
+  box.innerHTML='<div style="font-weight:800;font-size:13px;margin:14px 0 8px">🗂️ Categorii pe permis ('+L.length+')</div>'
+    +(L.length?'':'<div style="font-size:12px;color:var(--t3);margin-bottom:8px">Nicio categorie. Scanează permisul (față + verso) sau adaug-o manual.</div>')
+    +L.map(function(c,i){
+      return '<div class="card" style="margin:0 0 8px;padding:10px 12px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span style="font-size:12px;color:var(--t3)">Categoria</span><input class="fi" style="width:84px;font-weight:800;text-transform:uppercase" value="'+_udEsc(c.cat||'')+'" placeholder="B" oninput="permCatSet('+i+',\'cat\',this.value)"><div style="flex:1"></div><button class="btn btn-sm" style="background:rgba(255,80,80,0.1);color:var(--red);border:1px solid rgba(255,80,80,0.3)" onclick="permCatDel('+i+')">🗑️</button></div>'
+        +'<div class="fr"><div class="fg" style="margin:0"><label class="fl">Valabilă de la</label><input class="fi" type="date" value="'+_udEsc(c.data||'')+'" onchange="permCatSet('+i+',\'data\',this.value)"></div><div class="fg" style="margin:0"><label class="fl">Expiră</label><input class="fi" type="date" value="'+_udEsc(c.exp||'')+'" onchange="permCatSet('+i+',\'exp\',this.value)"></div></div>'
+        +'<div class="fg" style="margin:8px 0 0"><label class="fl">Restricții / mențiuni</label><input class="fi" value="'+_udEsc(c.restr||'')+'" placeholder="ex: 78 (cutie automată)" oninput="permCatSet('+i+',\'restr\',this.value)"></div></div>';
+    }).join('')
+    +'<button class="btn btn-ghost btn-sm" onclick="permCatAdd()">➕ Adaugă categorie</button>';
+  _permCatsSync();
+}
+function permCatSet(i,k,v){ var L=window._permCats||[]; if(!L[i]) return; L[i][k]=(k==='cat')?String(v).toUpperCase():v; _permCatsSync(); }
+function permCatDel(i){ (window._permCats||[]).splice(i,1); permCatsRender(); }
+function permCatAdd(){ (window._permCats=window._permCats||[]).push({cat:'',data:'',exp:'',restr:''}); permCatsRender(); }
+document.addEventListener('DOMContentLoaded',function(){ try{ permCatsRender(); }catch(e){} });
