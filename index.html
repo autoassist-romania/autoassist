@@ -1618,11 +1618,11 @@
         </div>
         <div class="legal-section">
           <div class="legal-title">Retenția Datelor</div>
-          <div class="legal-text">Datele sunt păstrate pe durata utilizării contului și 30 de zile după ștergerea acestuia. Datele financiare sunt păstrate 5 ani conform legislației fiscale.</div>
+          <div class="legal-text">Datele sunt păstrate cât timp ai cont. Dacă îți ștergi contul din Setări, mașinile, documentele, anunțurile și conversațiile se șterg imediat. Facturile și datele de plată se păstrează 5 ani, conform legislației fiscale.</div>
         </div>
         <div class="legal-section">
           <div class="legal-title">Cookie-uri</div>
-          <div class="legal-text">Folosim cookie-uri esențiale pentru funcționarea platformei și cookie-uri analitice (cu consimțământ) pentru îmbunătățirea experienței utilizatorului.</div>
+          <div class="legal-text">Folosim cookie-uri esențiale pentru funcționarea platformei. Cookie-uri analitice sau de marketing folosim doar cu acordul tău.</div>
         </div>
         <div style="padding:12px 14px;background:rgba(79,125,255,0.08);border:1px solid rgba(79,125,255,0.2);border-radius:var(--rs);margin-top:12px">
           <div style="font-size:12px;color:var(--t2);font-weight:500">📧 Pentru exercitarea drepturilor GDPR contactați: <strong style="color:var(--accent)">autoassist.romania@gmail.com</strong></div>
@@ -2866,7 +2866,7 @@ if(typeof renderAll === 'function') {
 <script>
 // Panou admin: doar cardul API (vizibil pentru emailul de admin)
 function showDevBar(){
-  if(currentUser && (currentUser.email === 'autoassist.romania@gmail.com' || currentUser.email === 'autolink.romania@gmail.com')){
+  if(currentUser && (currentUser.email === 'autoassist.romania@gmail.com')){
     const apiCard = document.getElementById('admin-api-card');
     if(apiCard) apiCard.style.display = 'block';
   }

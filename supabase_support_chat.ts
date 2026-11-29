@@ -1,3 +1,4 @@
+// ATENȚIE: copie de rezervă veche. Versiunea LIVE (v27) e în Supabase → Edge Functions → support-chat; nu redeploya din acest fișier fără să o compari.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const cors = {
@@ -22,7 +23,7 @@ FUNCȚII PRINCIPALE:
 - Anvelope: stare set curent, presiune, uzură, calendar sezonier
 - Documente personale: buletin, permis, talon scanat
 - Servicii: RCA, ITP, Rovinietă, CarVertical, asistență rutieră, piese auto
-- Premium 49 RON/an: mașini nelimitate, alerte SMS, AI nelimitat, export PDF
+- Premium 99 RON/an, plătit la activare (echivalent 9,9 RON/lună × 10 luni, 2 luni incluse gratis): până la 5 mașini, alerte la 30/15/7/3/1 zile și SMS, AI extins, export PDF. Pentru firme: pachete Flotă (6–100 vehicule)
 
 PROBLEME COMUNE ȘI SOLUȚII:
 - "Nu văd mașina": verifică dacă ești logat, apasă Garajul Meu în sidebar
