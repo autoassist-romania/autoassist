@@ -31,7 +31,14 @@ function processDoc(type, input) {
     // Salvează poza în localStorage
     try { localStorage.setItem('doc_img_'+type, await _docResize(dataUrl,1800)); } catch(e) {}
     // Încearcă extragere date cu Claude Vision
-    await extractDocData(type, dataUrl);
+    var _mode=(window._docScan&&window._docScan[type])||'auto'; try{ delete window._docScan[type]; }catch(e){}
+    if(_mode==='manual'){
+      _docDiag(type,'✅ Poza a fost înlocuită. Datele au rămas neschimbate — modifică-le manual mai jos și apasă <b>Salvează</b>.',true);
+      try{ _docSaveSilent(type); }catch(e){}
+    } else {
+      if(_mode==='auto-replace'){ (_DOC_FIELDS[type]||[]).forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; }); }
+      await extractDocData(type, dataUrl);
+    }
     try{ loadDocData(type); renderDocCards(); }catch(e){}
   };
   reader.readAsDataURL(file);
@@ -109,7 +116,7 @@ async function _extractDocDataInner(type, imageDataUrl) {
   const mimeType = small.split(';')[0].split(':')[1];
   const ctx = 'Utilizatorul își încarcă propriul document în aplicația AutoAssist, ca formularele lui să fie completate automat. Transcrie exact textul tipărit pe document. Dacă un câmp nu se vede clar, pune "" pentru el. ';
   const prompts = {
-    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "13 cifre", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "domiciliul complet", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)" }. Răspunde DOAR cu JSON valid.',
+    buletin: ctx+'Document: carte de identitate românească. Returnează JSON: { "nume": "NUME Prenume (ex: Popescu Ion)", "cnp": "cele 13 cifre de lângă eticheta CNP de pe FAȚA buletinului (începe cu 1-8), NU din banda MRZ de jos", "dob": "YYYY-MM-DD (din CNP sau din document)", "serie": "seria și numărul, ex: DD 939887", "adresa": "domiciliul complet", "judet": "județul domiciliului (cod sau nume)", "exp": "data de expirare YYYY-MM-DD (ultima dată din câmpul Valabilitate)" }. Răspunde DOAR cu JSON valid.',
     permis: ctx+'Document: permis de conducere românesc. Returnează JSON: { "nr": "numărul permisului (câmpul 5)", "data": "data eliberării YYYY-MM-DD (câmpul 4a)", "exp": "data expirării YYYY-MM-DD (câmpul 4b)", "categorii": "categoriile, ex: B", "elib": "autoritatea emitentă (câmpul 4c)" }. Răspunde DOAR cu JSON valid.',
     talon: ctx+'Document: certificat de înmatriculare (talon) românesc. Returnează JSON: { "nr": "număr de înmatriculare (A)", "vin": "serie șasiu (E)", "marca": "(D.1)", "model": "(D.3)", "an": "anul fabricației", "cmc": "capacitate cilindrică (P.1)", "kw": "putere kW (P.2)", "combustibil": "Benzină / Motorină / Hibrid / Electric / GPL", "culoare": "(R)" }. Răspunde DOAR cu JSON valid.'
   };
@@ -165,6 +172,11 @@ function fillDocFields(type, data) {
     permis:  { 'perm-data':['data',false], 'perm-exp':['exp',true] },
     talon:   {}
   }[type] || {};
+  if(type==='buletin' && data.cnp){
+    var c=String(data.cnp).replace(/\D/g,''), okc=false;
+    if(c.length===13 && /^[1-8]/.test(c)){ var w=[2,7,9,1,4,6,3,5,8,2,7,9], sm=0; for(var i=0;i<12;i++) sm+=w[i]*(+c[i]); var r=sm%11; if(r===10) r=1; okc=(r===+c[12]); }
+    if(okc){ data.cnp=c; } else { delete data.cnp; window._docCnpBad=true; try{ showNotification('⚠️ CNP necitit corect','Scrie CNP-ul manual, nu am reușit să-l citesc sigur din poză.'); }catch(e){} }
+  }
   let n=0;
   Object.entries(ids).forEach(([id,k])=>{ const el=document.getElementById(id); let v=data[k]; if(el && v!==undefined && v!==null && String(v).trim()){ el.value=String(v).trim(); n++; } });
   Object.entries(dates).forEach(([id,[k,last]])=>{ const el=document.getElementById(id); const v=_docDate(data[k],last); if(el && v){ el.value=v; n++; } });
@@ -222,7 +234,7 @@ function loadDocData(type) {
           <button onclick="docRescan('${type}')" style="background:rgba(176,124,255,0.12);border:1px solid rgba(176,124,255,0.4);color:#b07cff;border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">🔍 Scanează datele</button>
           <button onclick="viewDocImg('${type}')" style="background:rgba(79,125,255,0.1);border:1px solid rgba(79,125,255,0.3);color:var(--accent);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">👁️ Vizualizează</button>
           <button onclick="downloadDocImg('${type}')" style="background:rgba(0,232,154,0.1);border:1px solid rgba(0,232,154,0.3);color:var(--green);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">⬇️ Descarcă</button>
-          <button onclick="document.getElementById('${type}-file').click()" style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.35);color:var(--gold);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">🔄 Înlocuiește</button>
+          <button onclick="docReplace('${type}')" style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.35);color:var(--gold);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">🔄 Înlocuiește</button>
           <button onclick="docPhotoDelete('${type}')" style="background:rgba(255,59,59,0.1);border:1px solid rgba(255,59,59,0.3);color:var(--red);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">🗑️ Șterge</button>`;
         prev.appendChild(actEl);
       }
@@ -1088,3 +1100,27 @@ setInterval(function(){ var s=document.getElementById('sec-docpersonale'); if(s&
 })();
 
 (function(){ try{ var st=document.createElement('style'); st.textContent='@keyframes aaspin{to{transform:rotate(360deg)}}'; document.head.appendChild(st); }catch(e){} })();
+
+
+/* Ștergere / înlocuire — ÎNTREABĂ mereu ce se întâmplă cu datele */
+window.docDeleteAsk=function(k){
+  var nm=_DOC_NM[k]||'documentul', hasImg=!!localStorage.getItem('doc_img_'+k);
+  _docModal('🗑️ Ștergi '+nm+'?',
+    '<div style="font-size:13px;color:var(--t2);line-height:1.6">Alege ce vrei să ștergi:</div>',
+    [['Anulează','btn-ghost','_docModalClose()'],
+     ['🗑️ Șterge doar poza (păstrez datele)','btn',"docPhotoDeleteDo('"+k+"')",'background:rgba(240,180,41,0.12);color:var(--gold);border:1px solid rgba(240,180,41,0.4)'],
+     ['🗑️ Șterge tot: poza + datele','btn',"docCardDeleteDo('"+k+"')",'background:rgba(255,80,80,0.15);color:var(--red);border:1px solid rgba(255,80,80,0.4)']]);
+};
+window.docCardDelete=window.docDeleteAsk; window.docPhotoDelete=window.docDeleteAsk;
+window.docReplace=function(k){
+  var nm=_DOC_NM[k]||'documentul';
+  _docModal('🔄 Înlocuiești '+nm+'?',
+    '<div style="font-size:13px;color:var(--t2);line-height:1.6">Ce faci cu datele din formular?</div>',
+    [['Anulează','btn-ghost','_docModalClose()'],
+     ['✍️ Doar poza — datele le modific manual','btn',"docReplaceGo('"+k+"','manual')",'background:rgba(240,180,41,0.12);color:var(--gold);border:1px solid rgba(240,180,41,0.4)'],
+     ['🤖 Poza nouă + completare automată','btn-primary',"docReplaceGo('"+k+"','auto-replace')"]]);
+};
+window.docReplaceGo=function(k,mode){
+  window._docScan=window._docScan||{}; window._docScan[k]=mode; _docModalClose();
+  var f=document.getElementById(k+'-file'); if(f) f.click();
+};
