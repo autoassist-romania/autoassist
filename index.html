@@ -619,7 +619,7 @@
   <!-- INFO SECURITATE -->
   <div style="padding:12px 16px;background:rgba(79,125,255,0.08);border:1px solid rgba(79,125,255,0.2);border-radius:var(--r);margin-bottom:12px;font-size:11px;color:var(--t2);display:flex;gap:8px;align-items:center">
     <span style="font-size:16px">🔒</span>
-    <span>Documentele sunt stocate <strong style="color:var(--t1)">criptat</strong> în contul tău Supabase și nu sunt accesibile nimănui altcuiva. Datele extrase se completează automat în formulare când ai nevoie. <strong style="color:var(--t1)">În flotă:</strong> fiecare șofer vede doar actele lui, administratorul vede actele tuturor șoferilor din flotă. Poți șterge oricând documentele tale (inclusiv pozele). <span style="opacity:.5;font-size:10px">· v28.11-i</span></span>
+    <span>Documentele sunt stocate <strong style="color:var(--t1)">criptat</strong> în contul tău Supabase și nu sunt accesibile nimănui altcuiva. Datele extrase se completează automat în formulare când ai nevoie. <strong style="color:var(--t1)">În flotă:</strong> fiecare șofer vede doar actele lui, administratorul vede actele tuturor șoferilor din flotă. Poți șterge oricând documentele tale (inclusiv pozele). <span style="opacity:.5;font-size:10px">· v28.11-j</span></span>
   </div>
 
   <div id="docpers-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;min-height:96px"></div>
@@ -629,6 +629,7 @@
     <button class="btn btn-primary btn-sm" onclick="docTab('buletin')" id="doctab-buletin">🪪 Buletin / CI</button>
     <button class="btn btn-sm" onclick="docTab('permis')" id="doctab-permis" style="background:var(--s2);color:var(--t1)">🚗 Permis Auto</button>
     <button class="btn btn-sm" onclick="docTab('talon')" id="doctab-talon" style="background:var(--s2);color:var(--t1)">📄 Talon Mașină</button>
+    <button class="btn btn-sm" onclick="docTab('rovinieta')" id="doctab-rovinieta" style="background:var(--s2);color:var(--t1)">🛣️ Rovinietă</button>
     <button class="btn btn-sm" onclick="docTab('altele')" id="doctab-altele" style="background:var(--s2);color:var(--t1)">📁 Alte Documente</button>
   </div>
 
@@ -776,13 +777,12 @@
   <!-- ALTE DOCUMENTE -->
   <div id="docpanel-altele" style="display:none">
     <div class="card">
-      <div class="ch"><span class="ct">📁 Adaugă Document</span></div>
+      <div class="ch"><span class="ct" id="altdoc-title">📁 Adaugă Document</span></div>
       <div class="fr">
-        <div class="fg" style="margin:0"><label class="fl">Tip document</label>
+        <div class="fg" id="altdoc-tipwrap" style="margin:0"><label class="fl">Tip document</label>
           <select class="fi" id="altdoc-tip">
             <option>Asigurare CASCO</option>
             <option>Poliță RCA</option>
-            <option>Rovinietă</option>
             <option>Fișă ITP</option>
             <option>Contract vânzare-cumpărare</option>
             <option>Factură service</option>
@@ -793,9 +793,10 @@
         <div class="fg" style="margin:0"><label class="fl">Valabilitate</label><input class="fi" id="altdoc-exp" type="date"></div>
       </div>
       <div class="fg"><label class="fl">Descriere</label><input class="fi" id="altdoc-desc" placeholder="Note opționale..."></div>
-      <div style="border:2px dashed var(--b1);border-radius:var(--r);padding:24px;text-align:center;cursor:pointer;margin-bottom:12px" onclick="document.getElementById('altdoc-file').click()">
-        <div style="font-size:28px;margin-bottom:6px">📎</div>
-        <div style="font-size:13px;color:var(--t2)">Atașează document (JPG, PNG, PDF)</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <button class="btn btn-primary" style="padding:16px 8px" onclick="document.getElementById('altdoc-cam').click()">📷 Fă poză</button>
+        <button class="btn btn-ghost" style="padding:16px 8px;border:1px dashed var(--b1)" onclick="document.getElementById('altdoc-file').click()">📎 Încarcă fișier / PDF</button>
+        <input type="file" id="altdoc-cam" accept="image/*" capture="environment" style="display:none" onchange="addAltDoc(this)">
         <input type="file" id="altdoc-file" accept="image/*,application/pdf" multiple style="display:none" onchange="addAltDoc(this)">
       </div>
     </div>

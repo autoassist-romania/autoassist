@@ -342,7 +342,7 @@ function getDatePersonale(context) {
 function addAltDoc(input) {
   const files = Array.from(input.files);
   if(!files.length) return;
-  const tip = document.getElementById('altdoc-tip')?.value || 'Document';
+  const tip = window._altMode || document.getElementById('altdoc-tip')?.value || 'Document';
   const exp = document.getElementById('altdoc-exp')?.value || '';
   const desc = document.getElementById('altdoc-desc')?.value || '';
 
@@ -369,8 +369,8 @@ function addAltDoc(input) {
 function renderAltDocs() {
   const el = document.getElementById('altdoc-list');
   if(!el) return;
-  const list = JSON.parse(localStorage.getItem('altdocs')||'[]');
-  if(!list.length) { el.innerHTML = '<div class="empty"><div class="ei">📁</div><p>Niciun document adăugat.</p></div>'; return; }
+  const list = JSON.parse(localStorage.getItem('altdocs')||'[]').filter(d => window._altMode ? d.tip===window._altMode : d.tip!=='Rovinietă');
+  if(!list.length) { el.innerHTML = '<div class="empty"><div class="ei">'+(window._altMode?'🛣️':'📁')+'</div><p>Niciun document adăugat.</p></div>'; return; }
   el.innerHTML = list.map(d => {
     const isPdf = d.type==='application/pdf' || d.name?.endsWith('.pdf');
     const isImg = d.type?.startsWith('image/');
@@ -754,7 +754,8 @@ function renderDocCards(){
   var box=document.getElementById('docpers-cards'); if(!box) return;
   function rd(k){ try{ return JSON.parse(localStorage.getItem('docdate_'+k)||'{}'); }catch(e){ return {}; } }
   var b=rd('buletin'), p=rd('permis'), t=rd('talon');
-  var alt=[]; try{ alt=JSON.parse(localStorage.getItem('altdocs')||'[]'); }catch(e){}
+  var allAlt=[]; try{ allAlt=JSON.parse(localStorage.getItem('altdocs')||'[]'); }catch(e){}
+  var alt=allAlt.filter(function(d){return d.tip!=='Rovinietă';}), rov=allAlt.filter(function(d){return d.tip==='Rovinietă';});
   var defs=[
     {k:'buletin',vezi:'buletinul',ic:'🪪',nm:'Buletin / CI',has:!!(b['bul-nume']||b['bul-serie']),line:(b['bul-nume']||'')+(b['bul-serie']?' · '+b['bul-serie']:''),exp:b['bul-exp'],expLabel:'Valabil până la'},
     {k:'permis',vezi:'permisul',ic:'🚘',nm:'Permis auto',has:!!(p['perm-nr']||p['perm-exp']),line:(p['perm-nr']||'')+(p['perm-cat']?' · cat. '+p['perm-cat']:''),exp:p['perm-exp'],expLabel:'Valabil până la'},
@@ -779,6 +780,9 @@ function renderDocCards(){
   var _tSt=!_cl.length?'<span style="font-size:11px;color:var(--t3)">Nicio mașină în garaj</span>':(_nT?'<span style="font-size:11px;font-weight:700;color:var(--green)">✅ '+(_one?'Salvat':_nT+' din '+_cl.length+' mașini')+'</span>':'<span style="font-size:11px;color:var(--t3)">Neadăugat încă</span>');
   var _tBtn=!_cl.length?'<button class="btn btn-ghost btn-sm" onclick="goTo(\'garaj\')">🚗 Garajul meu</button>':(_one?(_nT?'<button class="btn btn-primary btn-sm" onclick="udView(\''+_mine[0].id+'\')">👁️ Vezi talonul</button><button class="btn btn-ghost btn-sm" onclick="udEditTalon('+_cl[0].id+')">✏️</button>':'<button class="btn btn-primary btn-sm" onclick="udEditTalon('+_cl[0].id+')">➕ Adaugă talon</button>'):'<button class="btn btn-primary btn-sm" onclick="udToggleTalons()">👁️ Vezi taloanele</button>');
   h+='<div class="card" style="margin:0;padding:10px 12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">📄</div><div><div style="font-weight:800;font-size:14px">Talon mașină</div>'+_tSt+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+_tBtn+'</div></div>';
+  var _rx=rov.map(function(d){return d.exp;}).filter(Boolean).sort().pop(), _rz=_docZile(_rx), _rb='';
+  if(_rz!==null){ var _rc=_rz<0?'var(--red)':_rz<=30?'var(--amber)':'var(--green)'; _rb='<div style="font-size:12px;font-weight:700;color:'+_rc+';margin-top:4px">'+(_rz<0?'Expirată de '+(-_rz)+' zile':'Valabilă până la '+new Date(_rx).toLocaleDateString('ro-RO'))+'</div>'; }
+  h+='<div class="card" style="margin:0;padding:10px 12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">🛣️</div><div><div style="font-weight:800;font-size:14px">Rovinietă</div>'+(rov.length?'<span style="font-size:11px;font-weight:700;color:var(--green)">✅ Salvată</span>':'<span style="font-size:11px;color:var(--t3)">Neadăugată încă</span>')+'</div></div>'+_rb+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="docCardEdit(\'rovinieta\')">'+(rov.length?'👁️ Vezi / adaugă':'➕ Adaugă')+'</button></div></div>';
   h+='<div class="card" style="margin:0;padding:10px 12px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">📁</div><div><div style="font-weight:800;font-size:14px">Alte documente</div><span style="font-size:11px;font-weight:700;color:'+(alt.length?'var(--green)':'var(--t3)')+'">'+(alt.length?'✅ '+alt.length+' salvate':'Neadăugat încă')+'</span></div></div>'
     +'<div style="font-size:12px;color:var(--t2);min-height:16px">Polițe, contracte, facturi, alte fișiere</div>'
     +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-primary btn-sm" onclick="docCardEdit(\'altele\')">'+(alt.length?'✏️ Gestionează':'➕ Adaugă')+'</button></div></div>';
@@ -786,7 +790,7 @@ function renderDocCards(){
 }
 function docCardEdit(k){
   docTab(k);
-  var panel=document.getElementById('docpanel-'+k);
+  var panel=document.getElementById('docpanel-'+(k==='rovinieta'?'altele':k));
   if(panel) panel.scrollIntoView({behavior:'smooth',block:'start'});
   var first={buletin:'bul-nume',permis:'perm-nr',talon:'tal-nr'}[k], el=first&&document.getElementById(first);
   if(el) setTimeout(function(){ try{ el.focus({preventScroll:true}); }catch(e){} },350);
@@ -1066,8 +1070,17 @@ setInterval(function(){ var s=document.getElementById('sec-docpersonale'); if(s&
   var _b=window.docTab; if(typeof _b!=='function') return;
   window.docTab=function(k){
     window._udTalonsOpen=(k==='talon');
-    var r=_b.apply(this,arguments);
+    var real=(k==='rovinieta')?'altele':k;
+    window._altMode=(k==='rovinieta')?'Rovinietă':null;
+    var r=_b.call(this,real);
     try{ var tp=document.getElementById('docpanel-talon'); if(tp) tp.style.display='none'; }catch(e){}
+    try{
+      ['rovinieta','altele'].forEach(function(t){ var b=document.getElementById('doctab-'+t); if(b){ var on=(t===k); b.style.background=on?'var(--accent)':'var(--s2)'; b.style.color=on?'#fff':'var(--t1)'; } });
+      var rv=(k==='rovinieta'), w=document.getElementById('altdoc-tipwrap'), ti=document.getElementById('altdoc-title');
+      if(w) w.style.display=rv?'none':'';
+      if(ti) ti.textContent=rv?'🛣️ Adaugă Rovinietă':'📁 Adaugă Document';
+      renderAltDocs();
+    }catch(e){}
     try{ udRender(); }catch(e){}
     if(k==='talon'){ setTimeout(function(){ var el=document.getElementById('ud-talons'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
     return r;
