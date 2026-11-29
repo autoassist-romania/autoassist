@@ -77,7 +77,33 @@ function _docResize(dataUrl,maxPx){
   });
 }
 
+function _docDiag(type,html,ok){
+  try{
+    var dg=document.getElementById('ocr-diag-'+type);
+    if(!html){ if(dg) dg.remove(); return; }
+    if(!dg){ var pv=document.getElementById(type+'-preview'); if(!pv) return; dg=document.createElement('div'); dg.id='ocr-diag-'+type; pv.parentNode.insertBefore(dg,pv.nextSibling); }
+    dg.style.cssText='margin:8px 0;padding:10px 12px;border-radius:10px;font-size:12px;color:var(--t2);line-height:1.5;word-break:break-word;'+(ok?'background:rgba(79,125,255,0.1);border:1px solid rgba(79,125,255,0.35)':'background:rgba(255,170,0,0.1);border:1px solid rgba(255,170,0,0.35)');
+    dg.innerHTML=html;
+  }catch(e){}
+}
+async function docRescan(type){
+  var img=localStorage.getItem('doc_img_'+type);
+  if(!img){ showNotification('⚠️','Nu există poză salvată. Încarcă mai întâi documentul.'); return; }
+  if(!/^data:image\//.test(img)){ _docDiag(type,'⚠️ Scanarea AI merge doar pe poze (JPG/PNG), nu pe PDF. Completează manual.'); return; }
+  await extractDocData(type,img);
+  try{ renderDocCards(); }catch(e){}
+}
+
 async function extractDocData(type, imageDataUrl) {
+  _docDiag(type,'⏳ Se scanează documentul cu AI… (5–15 secunde)',true);
+  try{ return await _extractDocDataInner(type, imageDataUrl); }
+  catch(e){
+    console.warn('OCR doc excepție:', e);
+    _docDiag(type,'⚠️ <b>Scanarea a eșuat înainte de a ajunge la server.</b> Eroare: '+String(e&&e.message||e).replace(/</g,'&lt;')+'<br>Poți completa manual câmpurile și apăsa Salvează.');
+  }
+}
+
+async function _extractDocDataInner(type, imageDataUrl) {
   const small = await _docResize(imageDataUrl,1600);
   const base64 = small.split(',')[1];
   const mimeType = small.split(';')[0].split(':')[1];
@@ -193,6 +219,7 @@ function loadDocData(type) {
         actEl.id = 'doc-actions-'+type;
         actEl.style.cssText = 'display:flex;gap:8px;margin-top:8px;justify-content:center;flex-wrap:wrap';
         actEl.innerHTML = `
+          <button onclick="docRescan('${type}')" style="background:rgba(176,124,255,0.12);border:1px solid rgba(176,124,255,0.4);color:#b07cff;border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">🔍 Scanează datele</button>
           <button onclick="viewDocImg('${type}')" style="background:rgba(79,125,255,0.1);border:1px solid rgba(79,125,255,0.3);color:var(--accent);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">👁️ Vizualizează</button>
           <button onclick="downloadDocImg('${type}')" style="background:rgba(0,232,154,0.1);border:1px solid rgba(0,232,154,0.3);color:var(--green);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">⬇️ Descarcă</button>
           <button onclick="document.getElementById('${type}-file').click()" style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.35);color:var(--gold);border-radius:8px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:700">🔄 Înlocuiește</button>
