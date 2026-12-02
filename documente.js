@@ -1322,10 +1322,7 @@ async function _docNormalize(dataUrl){
   var c0=document.createElement('canvas'); c0.width=Math.round(sw); c0.height=Math.round(sh); c0.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c0.width,c0.height);
   var cropped=c0.toDataURL('image/jpeg',0.9), rot=0;
   // Rotire automată DOAR dacă documentul stă pe lateral (cadru portret după tăiere). Poza deja dreaptă (lățime > înălțime) nu se atinge.
-  if(c0.height>c0.width*1.15){
-    try{ rot=await _docOrient(cropped); }catch(e){ rot=90; }
-    if(rot!==90&&rot!==270) rot=90;
-  }
+  // fără rotire automată: poza rămâne cum a fost făcută; rotirea se face doar manual din „Rotește poza”
   if(!rot && sw===im.naturalWidth && sh===im.naturalHeight) return dataUrl;
   if(!rot) return cropped;
   var c=document.createElement('canvas'), sw2=(rot===90||rot===270);

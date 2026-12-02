@@ -930,7 +930,7 @@ function findStations(type) {
       .slice(0, 10);
 
     if(!apropiate.length) {
-      container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--t3)">Nicio benzinărie în raza de 15 km</div>';
+      container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--t3)">Nicio stație de alimentare în raza de 15 km</div>';
       if(list) list.innerHTML = '';
       return;
     }

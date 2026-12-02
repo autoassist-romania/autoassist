@@ -360,8 +360,17 @@ function _aaEnsureGuard(sec){
   if(_aaGuardDone) return;
   if(sec==='landing'||typeof currentUser==='undefined'||!currentUser) return;
   _aaGuardDone=true;
-  _navStack=[sec];
-  try{ history.pushState({sec:sec,idx:0},'',window.location.pathname+(sec==='dashboard'?'':'#'+sec)); }catch(e){}
+  if(sec==='dashboard'||sec==='masina'){
+    _navStack=[sec];
+    try{ history.pushState({sec:sec,idx:0},'',window.location.pathname+(sec==='dashboard'?'':'#'+sec)); }catch(e){}
+  } else {
+    // pagină restaurată la deschidere: sub ea punem Acasă, ca Înapoi să ducă la Acasă, nu la ieșire
+    _navStack=['dashboard',sec];
+    try{
+      history.pushState({sec:'dashboard',idx:0},'',window.location.pathname);
+      history.pushState({sec:sec,idx:1},'',window.location.pathname+'#'+sec);
+    }catch(e){}
+  }
 }
 window.addEventListener('popstate',function(e){
   // a) mai întâi închidem orice fereastră deschisă și rămânem pe aceeași pagină
