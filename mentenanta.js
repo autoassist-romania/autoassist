@@ -940,17 +940,21 @@ function renderFuelList() {
 
   const sorted = [...list].sort((a,b) => a.km - b.km);
 
-  // Calcul consum per 100km între plinuri consecutive
+  // Consum doar între două plinuri complete; alimentările parțiale se adună
   const consumuri = [];
-  for(let i=1;i<sorted.length;i++){
-    const prev=sorted[i-1], cur=sorted[i];
-    if(cur.plin && prev.km && cur.km > prev.km) {
-      const kmIntre = cur.km - prev.km;
-      const consum = (cur.litri / kmIntre * 100).toFixed(1);
-      consumuri.push({ data: cur.data, km: cur.km, consum: parseFloat(consum), kmIntre });
+  let kmPlin = null, litriAcum = 0;
+  for(const f of sorted){
+    if(kmPlin !== null) litriAcum += Number(f.litri) || 0;
+    if(f.plin && f.km){
+      if(kmPlin !== null && f.km > kmPlin){
+        const kmIntre = f.km - kmPlin;
+        consumuri.push({ data: f.data, km: f.km, consum: parseFloat((litriAcum/kmIntre*100).toFixed(1)), kmIntre, litri: litriAcum });
+      }
+      kmPlin = Number(f.km); litriAcum = 0;
     }
   }
-  const consumMediu = consumuri.length ? (consumuri.reduce((s,c)=>s+c.consum,0)/consumuri.length).toFixed(1) : null;
+  const litriC = consumuri.reduce((s,c)=>s+c.litri,0), kmC = consumuri.reduce((s,c)=>s+c.kmIntre,0);
+  const consumMediu = kmC ? (litriC/kmC*100).toFixed(1) : null;
   const litriTotal = list.reduce((s,f)=>s+f.litri,0);
   const costTotal = list.reduce((s,f)=>s+f.total,0);
   const kmTotal = sorted.length>=2 ? sorted[sorted.length-1].km - sorted[0].km : 0;
