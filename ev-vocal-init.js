@@ -209,7 +209,7 @@ async function askVoice(question) {
         method: 'POST',
         headers: {'Content-Type':'application/json','x-api-key':personalKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
         body: JSON.stringify({
-          model: 'claude-sonnet-4-5',
+          model: 'claude-haiku-5-5',
           max_tokens: 300,
           system: systemPrompt,
           messages: voiceMessages
@@ -229,7 +229,7 @@ async function askVoice(question) {
           'Content-Type': 'application/json',
           'Authorization': await aaAuthHeader()
         },
-        body: JSON.stringify({ question, systemPrompt, messages: voiceHistory, system: systemPrompt })
+        body: JSON.stringify({ question, systemPrompt, messages: voiceHistory, system: systemPrompt, tech: true })
       });
       if(res.ok) {
         const data = await res.json();

@@ -282,7 +282,8 @@ async function sendMsg(){
         question:txt,
         systemPrompt:buildAgentPrompt(curAgent),
         searchQuery:searchQuery,
-        weatherCity:weatherCity
+        weatherCity:weatherCity,
+        tech:(curAgent==='auto'||curAgent==='itp')
       })
     });
     const data=await res.json();

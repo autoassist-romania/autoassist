@@ -54,7 +54,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>AutoAssist — Asistentul tău auto | Garaj virtual, alerte RCA/ITP, asistent AI</title>
-<meta name="description" content="AutoAssist: garajul tău virtual, alerte de expirare pentru RCA, ITP și rovinietă, jurnal de service și combustibil și asistenți AI pentru șoferii din România. Plan gratuit.">
+<meta name="description" content="AutoAssist: garajul tău virtual, alerte de expirare pentru RCA, ITP și rovinietă, jurnal de service, prețuri carburant și stații alimentare (peco, benzinării) și asistenți AI pentru șoferii din România. Plan gratuit.">
 <link rel="canonical" href="https://www.autoassist.ro/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AutoAssist">
@@ -493,6 +493,7 @@
       <div style="margin-top:14px"><a href="#lp-premium" onclick="document.getElementById('lp-premium').scrollIntoView({behavior:'smooth',block:'center'});return false" style="color:#f0b429;font-weight:800;font-size:14px;text-decoration:none">👑 Vezi ce include Premium — 99 RON/an →</a></div>
       <div style="margin-top:16px;font-size:12px;color:#4a5568">Nu necesită card bancar • Fără instalare • Funcționează pe orice dispozitiv</div>
       <div style="margin-top:22px;font-size:12px;color:#718096;line-height:1.9">
+        <a href="/preturi-carburant.html" style="color:#a0aec0;margin:0 8px">Prețuri carburant și stații alimentare</a>·
         <a href="/termeni-si-conditii.html" style="color:#a0aec0;margin:0 8px">Termeni și condiții</a>·
         <a href="/politica-confidentialitate.html" style="color:#a0aec0;margin:0 8px">Politica de confidențialitate</a>·
         <a href="mailto:autoassist.romania@gmail.com" style="color:#a0aec0;margin:0 8px">Contact</a>
@@ -620,7 +621,7 @@
   <!-- INFO SECURITATE -->
   <div style="padding:12px 16px;background:rgba(79,125,255,0.08);border:1px solid rgba(79,125,255,0.2);border-radius:var(--r);margin-bottom:12px;font-size:11px;color:var(--t2);display:flex;gap:8px;align-items:center">
     <span style="font-size:16px">🔒</span>
-    <span>Documentele sunt stocate <strong style="color:var(--t1)">criptat</strong> în contul tău Supabase și nu sunt accesibile nimănui altcuiva. Datele extrase se completează automat în formulare când ai nevoie. <strong style="color:var(--t1)">În flotă:</strong> fiecare șofer vede doar actele lui, administratorul vede actele tuturor șoferilor din flotă. Poți șterge oricând documentele tale (inclusiv pozele). <span style="opacity:.5;font-size:10px">· v28.11-ad</span></span>
+    <span>Documentele sunt stocate <strong style="color:var(--t1)">criptat</strong> în contul tău Supabase și nu sunt accesibile nimănui altcuiva. Datele extrase se completează automat în formulare când ai nevoie. <strong style="color:var(--t1)">În flotă:</strong> fiecare șofer vede doar actele lui, administratorul vede actele tuturor șoferilor din flotă. Poți șterge oricând documentele tale (inclusiv pozele). <span style="opacity:.5;font-size:10px">· v28.12-c</span></span>
   </div>
 
   <div id="docpers-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;min-height:96px"></div>
@@ -2045,7 +2046,7 @@
 <!-- STATII PECO & CARBURANT -->
 <section class="sec" id="sec-peco">
   <button class="back-btn" onclick="goBack()">← Înapoi</button>
-  <div class="topbar"><div><div class="pt">⛽ Prețuri Carburant & Stații</div><div class="ps">Prețuri actualizate și stații în zona ta</div></div></div>
+  <div class="topbar"><div><div class="pt">⛽ Prețuri Carburant & Stații</div><div class="ps">Prețuri actualizate · benzinării, stații peco și stații alimentare în zona ta</div></div></div>
 
   <div class="g2">
     <div>
