@@ -333,7 +333,7 @@ function addCarFromTalon() {
     if(plEl) { plEl.value = nr; autoFill('m-pl','m-inf'); }
     if(brEl && marca) brEl.value = marca;
     if(moEl && model) moEl.value = model;
-    if(yrEl && an) yrEl.value = an;
+    // anul fabricației se completează manual (nu apare în talon)
   }, 300);
   showNotification('🚗 Date completate!', 'Verifică și adaugă mașina în garaj.');
 }

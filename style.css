@@ -662,3 +662,6 @@ html,body,.main{overflow-anchor:none}
 @media(max-width:350px){
   body:not(.aa-logged) .mob-top .lt{display:none!important}
 }
+
+/* Fereastra Premium trebuie să apară deasupra altor ferestre (ex. Adaugă mașină la limita gratuită) */
+#mo-upgrade{z-index:700}

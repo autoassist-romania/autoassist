@@ -565,6 +565,11 @@ function vanzRenewClose(){ document.getElementById('mo-renew')?.remove(); }
 async function vanzRenewGo(){
   const id=_renewId, pachet=_renewPk;
   if(!(supabaseClient && currentUser)) return;
+  if(currentUser.app_metadata && currentUser.app_metadata.partner===true){
+    const pr=await supabaseClient.rpc('partner_reactivate_listing',{p_id:String(id)});
+    if(pr.error||!pr.data){ showNotification('⚠️ Eroare','Nu am putut reactiva anunțul: '+((pr.error&&pr.error.message)||'')); return; }
+    vanzRenewClose(); await vanzLoadLista(); showNotification('✅ Anunț reactivat','Contul Partener: reactivare gratuită, încă 90 de zile.'); return;
+  }
   const {error} = await supabaseClient.from('listings').update({status:'in_asteptare', pachet}).eq('id',id).eq('user_id',currentUser.id);
   if(error){ showNotification('⚠️ Eroare', 'Nu am putut reînnoi anunțul: '+error.message); return; }
   vanzRenewClose();

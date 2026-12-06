@@ -1,0 +1,9 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cont Partener — AutoAssist</title></head>
+<body style="font-family:system-ui;background:#0b0f17;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0">
+<div style="max-width:440px;padding:28px;text-align:center"><h2 style="color:#f0b429">Cont Partener</h2><p id="t" style="line-height:1.6;color:#cbd5e1">Se verifică linkul…</p><button id="b" style="display:none;background:#f0b429;color:#000;border:0;padding:14px 24px;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer"></button></div>
+<script>
+var p=new URLSearchParams(location.search).get('a')||'', act=(p.split('.')[2]||''), t=document.getElementById('t'), b=document.getElementById('b');
+if(!p||(act!=='ok'&&act!=='no')){ t.textContent='Link invalid.'; }
+else { t.textContent=act==='ok'?'Aprobi statutul de Partener pentru acest cont?':'Respingi cererea pentru acest cont?'; b.style.display='inline-block'; b.textContent=act==='ok'?'✅ Confirmă aprobarea':'Confirmă respingerea';
+ b.onclick=function(){ b.disabled=true; fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/partner-request?a='+encodeURIComponent(p),{method:'POST'}).then(function(r){return r.json();}).then(function(j){ b.style.display='none'; t.textContent=j.ok?(j.action==='approved'?'✅ Aprobat: '+j.email+' este acum Partener. Utilizatorul a fost anunțat pe email.':'Cerere respinsă pentru '+j.email+'.'):'Linkul a expirat sau nu este valid.'; }).catch(function(){ b.disabled=false; t.textContent='Eroare de conexiune.'; }); }; }
+</script></body></html>

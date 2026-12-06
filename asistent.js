@@ -561,11 +561,11 @@ function showAnuntModal(a, opts) {
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
               <div>
                 <svg viewBox="0 0 288 40" style="height:16px;width:auto;display:block;margin-bottom:4px"><use href="#cv-logo-svg"/></svg>
-                <div style="font-size:11px;color:var(--t3)">Verifică km reali, accidente, proprietari anteriori</div>
+                <div style="font-size:11px;color:var(--t3)">Cumperi mașina? Verifică singur istoricul: km reali, accidente, proprietari</div>
               </div>
               <span style="background:var(--amber);color:#000;font-size:12px;font-weight:800;padding:8px 14px;border-radius:8px;white-space:nowrap;flex-shrink:0;pointer-events:none">-20%</span>
             </div>
-            <div style="font-size:10px;color:var(--t3);margin-top:8px">Sau folosește codul <strong style="color:var(--amber)">AUTOASSIST</strong> direct pe carvertical.com</div>
+            <div style="font-size:10px;color:var(--t3);margin-top:8px">#publicitate · Link de afiliere: AutoAssist poate primi un comision, fără cost pentru tine. Poți folosi și codul <strong style="color:var(--amber)">AUTOASSIST</strong> direct pe carvertical.com</div>
           </div>
 
           <!-- CONTACT -->

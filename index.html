@@ -1721,6 +1721,20 @@
       <button class="btn btn-gold btn-sm" id="aa-sub-btn" style="display:none" onclick="billingPortal()">⚙️ Gestionează abonamentul / facturi / anulare</button>
       <button class="btn btn-gold btn-sm" id="aa-sub-buy" style="display:none" onclick="goTo('premium')">👑 Vezi Premium — 99 RON/an</button>
     </div>
+    <div class="card" style="grid-column:1/-1" id="aa-partner-card">
+      <div class="ch"><span class="ct">🤝 Cont Partener (parcuri auto, dealeri, colaboratori)</span></div>
+      <p style="font-size:12px;color:var(--t2);margin-bottom:12px" id="aa-partner-txt">Ai un parc auto sau colaborezi cu AutoAssist? Contul Partener are funcțiile Premium și îți permite să adaugi mașini și anunțuri fără limită, gratuit. Statutul se aprobă manual de echipa AutoAssist.</p>
+      <div id="aa-partner-form" style="display:none">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px">
+          <input class="fi" id="aa-pt-firma" placeholder="Firma / numele parcului auto" maxlength="120">
+          <input class="fi" id="aa-pt-tel" placeholder="Telefon" maxlength="30">
+          <input class="fi" id="aa-pt-oras" placeholder="Oraș / județ" maxlength="60">
+        </div>
+        <textarea class="fi" id="aa-pt-msg" rows="2" maxlength="600" placeholder="Câteva cuvinte: câte mașini ai, ce vinzi (opțional)" style="width:100%;margin-bottom:8px"></textarea>
+      </div>
+      <button class="btn btn-gold btn-sm" id="aa-partner-btn" onclick="partnerRequest()">🤝 Solicită cont Partener</button>
+      <div id="aa-partner-msg" style="font-size:12px;color:var(--t3);margin-top:8px;min-height:16px"></div>
+    </div>
     <div class="card" style="grid-column:1/-1">
       <div class="ch"><span class="ct">📦 Exportă datele mele</span></div>
       <p style="font-size:12px;color:var(--t2);margin-bottom:12px">Descarci într-un raport Word, frumos aranjat, toate datele pe care le avem despre tine: contul, mașinile și documentele lor, anunțurile, conversațiile cu agenții, alertele trimise, notificările push, apartenența la flote și mesajele către suport. Raportul se deschide în Word, Google Docs sau LibreOffice. Dacă vrei să muți datele la alt serviciu, ai și varianta tehnică (JSON).</p>
@@ -2501,7 +2515,7 @@
     <div class="fr"><div class="fg" style="margin:0"><label class="fl">Marcă</label><input class="fi" id="m-br" list="dl-brands-garaj" placeholder="Dacia" oninput="updateModelDatalist(this.value,'dl-models-garaj')"></div><div class="fg" style="margin:0"><label class="fl">Model</label><input class="fi" id="m-mo" list="dl-models-garaj" placeholder="Logan"></div></div>
     <datalist id="dl-brands-garaj"></datalist>
     <datalist id="dl-models-garaj"></datalist>
-    <div class="fr" style="margin-top:9px"><div class="fg" style="margin:0"><label class="fl">An fabricație</label><input class="fi" id="m-yr" placeholder="2019" type="number"></div><div class="fg" style="margin:0"><label class="fl">Km actuali</label><input class="fi" id="m-km" placeholder="85000" type="number"></div></div>
+    <div class="fr" style="margin-top:9px"><div class="fg" style="margin:0"><label class="fl">An fabricație</label><input class="fi" id="m-yr" placeholder="Completează manual" type="number"></div><div class="fg" style="margin:0"><label class="fl">Km actuali</label><input class="fi" id="m-km" placeholder="Completează manual" type="number"></div></div>
     <div class="fr" style="margin-top:9px"><div class="fg" style="margin:0"><label class="fl">Serie șasiu (VIN)</label><input class="fi" id="m-vin" placeholder="WVWZZZ1KZAM123456" style="font-size:12px"></div><div class="fg" style="margin:0"><label class="fl">Motor (cm³)</label><input class="fi" id="m-engine" placeholder="1598"></div></div>
     <div class="fr" style="margin-top:9px"><div class="fg" style="margin:0"><label class="fl">Combustibil</label><select class="fi" id="m-fuel"><option value="">Selectează</option><option>Benzină</option><option>Motorină</option><option>Hibrid</option><option>Electric</option><option>GPL</option></select></div><div class="fg" style="margin:0"><label class="fl">Culoare</label><input class="fi" id="m-color" placeholder="Alb"></div></div>
     <div style="margin-top:9px">
@@ -2961,6 +2975,7 @@ if (document.readyState === 'loading') {
 
 <script src="support-chat.js" defer></script>
 <script src="flota.js" defer></script>
+<script src="partener.js" defer></script>
 <script src="push.js" defer></script>
 </body>
 </html>

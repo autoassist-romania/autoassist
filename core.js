@@ -422,6 +422,9 @@ function closeM(id){
   if(id==='add-car'){
     ['m-pl','m-br','m-mo','m-yr','m-km','m-rc','m-it','m-rv','m-ex','m-tr','m-oi','m-ol'].forEach(i=>{let e=document.getElementById(i);if(e)e.value='';});
     const inf=document.getElementById('m-inf');if(inf)inf.style.display='none';
+    const _pv=document.getElementById('talon-preview');if(_pv)_pv.remove();
+    window._talonImg=null;
+    ['m-vin','m-engine','m-color'].forEach(i=>{let e=document.getElementById(i);if(e)e.value='';});
   }
 }
 
@@ -568,6 +571,13 @@ async function ocrTalon(input) {
     try{ _du = await _docResize(_du,1800); if(typeof _docNormalize==='function') _du = await _docNormalize(_du); }catch(e){}
     const base64 = _du.split(',')[1];
     const mediaType = 'image/jpeg';
+    // Poza rămâne vizibilă în formular și se atașează mașinii la „Adaugă în garaj"
+    window._talonImg = _du;
+    try{
+      let pv=document.getElementById('talon-preview');
+      if(!pv){ pv=document.createElement('div'); pv.id='talon-preview'; pv.style.cssText='margin-top:10px;display:flex;align-items:center;gap:10px'; status.parentNode.insertBefore(pv,status); }
+      pv.innerHTML='<img src="'+_du+'" alt="Talon" style="width:96px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--b1)"><span style="font-size:11px;color:var(--t3)">Poza talonului se salvează în Documente, la mașina adăugată.</span>';
+    }catch(e){}
 
     // Trimit la Claude API prin Edge Function
     const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent', {
@@ -577,7 +587,7 @@ async function ocrTalon(input) {
         'Authorization': await aaAuthHeader()
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: 'claude-sonnet-5-5',
         max_tokens: 800,
         system: 'Ești un sistem OCR specializat pentru cărți de identitate ale vehiculelor românești. Extrage datele și returnează DOAR JSON valid, fără explicații.',
         messages: [{
@@ -612,16 +622,16 @@ async function ocrTalon(input) {
     if (d.nr_inmatriculare) { const el = document.getElementById('m-pl'); if(el) el.value = d.nr_inmatriculare.toUpperCase().replace(/\s/g,''); }
     if (d.marca) { const el = document.getElementById('m-br'); if(el) el.value = d.marca; }
     if (d.model) { const el = document.getElementById('m-mo'); if(el) el.value = d.model; }
-    if (d.an_fabricatie) { const el = document.getElementById('m-yr'); if(el) el.value = d.an_fabricatie; }
+    // Anul fabricației NU apare în talon (apare data primei înmatriculări), deci se completează manual.
     if (d.serie_sasiu) { const el = document.getElementById('m-vin'); if(el) el.value = d.serie_sasiu; }
     if (d.motor_cmc) { const el = document.getElementById('m-engine'); if(el) el.value = d.motor_cmc; }
     if (d.combustibil) { const el = document.getElementById('m-fuel'); if(el) { Array.from(el.options).forEach(o => { if(o.text.toLowerCase().includes(d.combustibil.toLowerCase())) el.value = o.value; }); } }
     if (d.culoare) { const el = document.getElementById('m-color'); if(el) el.value = d.culoare; }
 
-    const filled = Object.values(d).filter(v=>v).length;
+    const filled = Object.keys(d).filter(k=>d[k] && k!=='an_fabricatie').length;
     status.style.background = 'rgba(0,232,154,0.1)';
     status.style.color = 'var(--green)';
-    status.textContent = `✅ Am extras ${filled} câmpuri din talon! Verifică și completează ce lipsește.`;
+    status.textContent = `✅ Am extras ${filled} câmpuri din talon! Completează manual anul fabricației și kilometrii.`;
 
   } catch(e) {
     status.style.background = 'rgba(255,59,59,0.1)';
@@ -680,10 +690,30 @@ function addCar(){
       docs: newCar.docs,
       mnt: newCar.mnt,
       added: newCar.added
-    }]).then(({error})=>{ if(error) console.error('Save car error:', error); });
+    }]).then(({error})=>{
+      if(error){
+        console.error('Save car error:', error);
+        if(/car_limit/.test(error.message||'')){ cars=cars.filter(c=>c.id!==newCar.id); save(); renderAll(); showUpgradeModal('masini'); }
+        else showNotification('⚠️ Mașina nu s-a salvat în cont','Verifică conexiunea și încearcă din nou: '+(error.message||''));
+      }
+    });
   }
+  const _tImg=window._talonImg, _newC=cars[cars.length-1];
   closeM('add-car');renderAll();
   resetCarFotoPreviews();
+  if(_tImg && supabaseClient && currentUser){
+    (async()=>{
+      try{
+        const id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'ud'+Date.now(), path=currentUser.id+'/'+id+'.jpg';
+        const blob=await (await fetch(_tImg)).blob();
+        const up=await supabaseClient.storage.from('user-docs').upload(path,blob,{upsert:true,contentType:'image/jpeg'});
+        if(up.error){ console.error('talon upload',up.error); return; }
+        const data={'tal-nr':_newC.plate||'','tal-vin':_newC.vin||'','tal-marca':_newC.brand||'','tal-model':_newC.model||'','tal-cmc':_newC.engine||'','tal-comb':_newC.fuel||'','tal-culoare':_newC.color||''};
+        await supabaseClient.from('user_documents').upsert({id:id,owner_id:currentUser.id,kind:'talon',car_id:_newC.id,label:((_newC.plate||'')+' '+(_newC.brand||'')+' '+(_newC.model||'')).trim(),data:data,file_path:path});
+      }catch(e){ console.error('talon save',e); }
+    })();
+  }
+  window._talonImg=null;
 }
 async function delCar(id){
   if(!confirm('Ștergi mașina din garaj?'))return;
@@ -1297,6 +1327,7 @@ function isPremium() {
   if(window.myFleet && window.myFleet._uid === currentUser.id && window.myFleet.active) return true;
   // Premium real: DOAR app_metadata (scris de server/webhook Stripe; utilizatorul NU îl poate modifica).
   const am = currentUser.app_metadata || {};
+  if(am.partner === true) return true; // cont Partener (dealer / colaborator), aprobat manual
   if(am.premium !== true) return false;
   return !am.premium_until || Date.parse(am.premium_until) > Date.now();
 }
@@ -1307,6 +1338,7 @@ const PREMIUM_MAX_CARS = 5;
 function maxCars(){
   if(!isPremium()) return FREE_LIMITS.masini;
   const email=(currentUser&&currentUser.email)||'';
+  if(currentUser&&currentUser.app_metadata&&currentUser.app_metadata.partner===true) return 9999;
   if(['autoassist.romania@gmail.com','calin_nicole93@yahoo.com','calin_nicolae93@yahoo.com','calin.catalin.romania@gmail.com'].indexOf(email)>=0) return 9999;
   const f=window.myFleet;
   if(f && f._uid===currentUser.id && f.active) return f.role==='admin' ? f.max_cars : 0; // șoferii nu adaugă vehicule
