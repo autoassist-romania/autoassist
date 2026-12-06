@@ -607,3 +607,27 @@ html,body,.main{overflow-anchor:none}
   body:not(.aa-logged):has(#sec-landing.active) .mob-top{left:0;width:100%}
   body:not(.aa-logged):has(#sec-landing.active) .mob-top .logo{display:flex}
 }
+
+/* ═══ BARE DE DERULARE — late, vizibile, se măresc la hover (desktop) ═══ */
+@media(hover:hover) and (pointer:fine){
+  ::-webkit-scrollbar,
+  .dash-scroll::-webkit-scrollbar,#sc-msgs::-webkit-scrollbar{width:16px;height:16px}
+  ::-webkit-scrollbar-track,
+  .dash-scroll::-webkit-scrollbar-track{background:rgba(255,255,255,0.04);border-radius:10px}
+  ::-webkit-scrollbar-thumb,
+  .dash-scroll::-webkit-scrollbar-thumb,#sc-msgs::-webkit-scrollbar-thumb{
+    background:#5d7fe0;background-clip:padding-box;
+    border:5px solid transparent;border-radius:12px;min-height:56px;
+  }
+  /* hover: bara se îngroașă și se luminează ca să se vadă că e selectată */
+  ::-webkit-scrollbar-thumb:hover,
+  .dash-scroll::-webkit-scrollbar-thumb:hover,#sc-msgs::-webkit-scrollbar-thumb:hover{
+    background:#8fa9ff;background-clip:padding-box;border-width:1px;
+  }
+  /* în timp ce o tragi cu mouse-ul */
+  ::-webkit-scrollbar-thumb:active,
+  .dash-scroll::-webkit-scrollbar-thumb:active,#sc-msgs::-webkit-scrollbar-thumb:active{
+    background:var(--gold);background-clip:padding-box;border-width:1px;
+  }
+  ::-webkit-scrollbar-corner{background:transparent}
+}
