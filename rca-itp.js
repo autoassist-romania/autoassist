@@ -175,10 +175,6 @@ function userPillClick(){
   if(currentUser){ toggleProfileMenu('pill'); }
   else { openM('login'); }
 }
-function savePlateApiKey(){
-  const key = document.getElementById('plate-api-key-input')?.value?.trim();
-  if(key){ localStorage.setItem('plate-api-key', key); showNotification('✅ API Key salvat!','Recunoașterea automată după număr de înmatriculare este activată.'); }
-}
 // ═══ ITP — pagină informativă (fără parteneri): data de expirare, stații pe Google Maps, acte necesare ═══
 function checkITPPremium(){ /* pagina ITP este gratuită */ }
 

@@ -506,7 +506,7 @@
 <!-- DASHBOARD -->
 <section class="sec" id="sec-dashboard">
   <!-- SEASONAL ALERT -->
-  <div id="seasonal-banner" onclick="handleSeasonalBannerClick(event)" style="cursor:pointer;margin-bottom:16px;padding:8px 14px;border-radius:var(--r);display:flex;align-items:center;gap:10px;border:1px solid;max-height:64px;overflow-y:auto"></div>
+  <div id="seasonal-banner" onclick="handleSeasonalBannerClick(event)" style="cursor:pointer;margin-bottom:16px;padding:8px 14px;border-radius:var(--r);display:flex;align-items:center;gap:10px;border:1px solid;max-height:220px;overflow-y:auto;flex-shrink:0"></div>
 
   <div class="topbar">
     <div style="min-width:0;max-width:100%;overflow:hidden"><div class="pt" style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:1px;background:linear-gradient(135deg,#c8960c,#ffd700,#c8960c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:clip">AutoAssist</div><div class="ps" style="white-space:normal;font-size:12px">Bine ai venit — asistentul tău auto din România</div></div>
@@ -1829,14 +1829,7 @@
 <section class="sec" id="sec-costuri">
   <button class="back-btn" onclick="goTo('dashboard')">← Înapoi</button>
   <div class="topbar"><div><div class="pt">Calculator Costuri Auto</div><div class="ps">Află cât cheltuiești cu adevărat pe mașina ta pe an</div></div>
-      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b1)">
-        <label class="fl">🔢 API Key Număr Înmatriculare (evita-amenzi.ro)</label>
-        <div style="display:flex;gap:8px">
-          <input class="fi" id="plate-api-key-input" type="password" placeholder="Bearer sk-..." style="margin:0;flex:1">
-          <button class="btn btn-primary btn-sm" onclick="savePlateApiKey()" style="flex-shrink:0">Salvează</button>
-        </div>
-        <div style="font-size:11px;color:var(--t3);margin-top:6px">Obții cheia de la <a href="https://evita-amenzi.ro/api-inmatriculare" target="_blank" style="color:var(--accent)">evita-amenzi.ro</a> sau <a href="https://www.inmatriculareapi.ro" target="_blank" style="color:var(--accent)">inmatriculareapi.ro</a> — 1 leu/interogare</div>
-      </div></div>
+  </div>
 
   <div class="g2">
     <div class="card">
