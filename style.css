@@ -651,9 +651,10 @@ html,body,.main{overflow-anchor:none}
 /* ecrane înguste, vizitator: sigla + scrisul AutoAssist + cele 2 butoane, toate pe un rând */
 @media(max-width:430px){
   body:not(.aa-logged) .mob-top>div[style*="flex:1"]{display:none}
-  body:not(.aa-logged) .mob-top{justify-content:space-between;gap:4px;padding:0 8px}
+  body:not(.aa-logged) .mob-top{justify-content:flex-start;gap:4px;padding:0 8px}
+  body:not(.aa-logged) .mob-top #mob-login-btn{margin-left:auto!important}
   body:not(.aa-logged) .mob-top .logo{gap:6px}
-  body:not(.aa-logged) .mob-top .lt{display:block!important;font-size:15px!important;letter-spacing:0!important;white-space:nowrap}
+  body:not(.aa-logged) .mob-top .lt{display:block!important;font-size:24px!important;letter-spacing:.5px!important;white-space:nowrap;line-height:1}
   body:not(.aa-logged) .mob-top #mob-login-btn,
   body:not(.aa-logged) .mob-top #mob-signup-btn{font-size:11px!important;padding:6px 7px!important}
 }
