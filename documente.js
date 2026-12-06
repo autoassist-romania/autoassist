@@ -198,7 +198,7 @@ function fillDocFields(type, data) {
     if(okc){ data.cnp=c; } else { delete data.cnp; window._docCnpBad=true; try{ showNotification('⚠️ CNP necitit corect','Scrie CNP-ul manual, nu am reușit să-l citesc sigur din poză.'); }catch(e){} }
   }
   if(type==='permis' && Array.isArray(data.cats)){
-    window._permCats=data.cats.filter(function(c){return c&&String(c.cat||'').trim();}).map(function(c){ return {cat:String(c.cat).trim().toUpperCase(),data:_docDate(c.data,false),exp:_docDate(c.exp,true),restr:String(c.restr||'').trim()}; });
+    window._permCats=data.cats.filter(function(c){return c&&String(c.cat||'').trim();}).map(function(c){ return {cat:String(c.cat).trim().toUpperCase(),data:_docDate(c.data,false),exp:_docDate(c.exp,true),restr:String(c.restr||'').trim()}; }).filter(function(c){return c.data||c.exp;});
     if(window._permCats.length){ data.categorii=window._permCats.map(function(c){return c.cat;}).join(', '); }
     try{ permCatsRender(); }catch(e){}
   }
@@ -241,7 +241,7 @@ function saveDocDate(type) {
 
 function loadDocData(type) {
   const saved = JSON.parse(localStorage.getItem('docdate_'+type)||'{}');
-  if(type==='permis'){ window._permCats=Array.isArray(saved['perm-cats'])?saved['perm-cats']:[]; try{ permCatsRender(); }catch(e){} }
+  if(type==='permis'){ window._permCats=Array.isArray(saved['perm-cats'])?saved['perm-cats'].filter(function(c){return c&&(c.data||c.exp);}):[]; try{ permCatsRender(); }catch(e){} }
   Object.entries(saved).forEach(([id, val]) => {
     const el = document.getElementById(id);
     if(el && val && typeof val==='string') el.value = val;
@@ -854,7 +854,7 @@ function renderDocCards(){
       +'<div style="font-size:12px;color:var(--t2);word-break:break-word">'+(d.line||'')+'</div>'+badge
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px">'
       +((d.has||img)
-        ? '<button class="btn btn-primary btn-sm" onclick="docCardView(\''+d.k+'\')">👁️ Vezi</button><button class="btn btn-ghost btn-sm" onclick="docCardEdit(\''+d.k+'\')">✏️</button><button class="btn btn-sm" style="background:rgba(255,80,80,0.1);color:var(--red);border:1px solid rgba(255,80,80,0.3)" onclick="docCardDelete(\''+d.k+'\')">🗑️</button>'+(img?'<button class="btn btn-ghost btn-sm" onclick="downloadDocImg(\''+d.k+'\')">⬇️</button>':'')
+        ? '<button class="btn btn-primary btn-sm" onclick="docCardView(\''+d.k+'\')">👁️ Vezi</button><button class="btn btn-ghost btn-sm" onclick="docCardEdit(\''+d.k+'\')">✏️ Editează</button>'+(img?'<button class="btn btn-ghost btn-sm" onclick="downloadDocImg(\''+d.k+'\')">⬇️ Descarcă</button>':'')+'<button class="btn btn-sm" style="background:rgba(255,80,80,0.1);color:var(--red);border:1px solid rgba(255,80,80,0.3)" onclick="docCardDelete(\''+d.k+'\')">🗑️ Șterge</button>'
         : '<button class="btn btn-primary btn-sm" onclick="docCardEdit(\''+d.k+'\')">➕ Adaugă</button>')
       +'</div></div>';
   }).join('');
@@ -862,8 +862,9 @@ function renderDocCards(){
   var _nT=_cl.filter(function(c){return _mine.some(function(r){return String(r.car_id)===String(c.id);});}).length;
   var _one=_cl.length===1, _many=_cl.length>1;
   var _tSt=!_cl.length?'<span style="font-size:11px;color:var(--t3)">Nicio mașină în garaj</span>':(_nT?'<span style="font-size:11px;font-weight:700;color:var(--green)">✅ '+(_one?'Salvat':_nT+' din '+_cl.length+' mașini')+'</span>':'<span style="font-size:11px;color:var(--t3)">Neadăugat încă</span>');
-  var _tBtn=!_cl.length?'<button class="btn btn-ghost btn-sm" onclick="goTo(\'garaj\')">🚗 Garajul meu</button>':(_one?(_nT?'<button class="btn btn-primary btn-sm" onclick="udView(\''+_mine[0].id+'\')">👁️ Vezi talonul</button><button class="btn btn-ghost btn-sm" onclick="udEditTalon('+_cl[0].id+')">✏️</button>':'<button class="btn btn-primary btn-sm" onclick="udEditTalon('+_cl[0].id+')">➕ Adaugă talon</button>'):'<button class="btn btn-primary btn-sm" onclick="udToggleTalons()">👁️ Vezi taloanele</button>');
-  h+='<div class="card" style="margin:0;padding:10px 12px;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">📄</div><div><div style="font-weight:800;font-size:14px">Talon mașină</div>'+_tSt+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px">'+_tBtn+'</div></div>';
+  var _tLine=''; try{ if(_one&&_nT){ var _td=(_mine[0].data||{}), _tc=_cl[0]; _tLine='<div style="font-size:12px;color:var(--t2);word-break:break-word">'+(((_td['tal-marca']||_tc.brand||'')+' '+(_td['tal-model']||_tc.model||'')).trim())+((_td['tal-nr']||_tc.plate)?' · '+(_td['tal-nr']||_tc.plate):'')+'</div>'; } }catch(e){}
+  var _tBtn=!_cl.length?'<button class="btn btn-ghost btn-sm" onclick="goTo(\'garaj\')">🚗 Garajul meu</button>':(_one?(_nT?'<button class="btn btn-primary btn-sm" onclick="udView(\''+_mine[0].id+'\')">👁️ Vezi talonul</button><button class="btn btn-ghost btn-sm" onclick="udEditTalon('+_cl[0].id+')">✏️ Editează</button>'+(_mine[0].file_path?'<button class="btn btn-ghost btn-sm" onclick="udDownload(\''+_mine[0].id+'\')">⬇️ Descarcă</button>':'')+'<button class="btn btn-sm" style="background:rgba(255,80,80,0.1);color:var(--red);border:1px solid rgba(255,80,80,0.3)" onclick="udDelete(\''+_mine[0].id+'\')">🗑️ Șterge</button>':'<button class="btn btn-primary btn-sm" onclick="udEditTalon('+_cl[0].id+')">➕ Adaugă talon</button>'):'<button class="btn btn-primary btn-sm" onclick="udToggleTalons()">👁️ Vezi taloanele</button>');
+  h+='<div class="card" style="margin:0;padding:10px 12px;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">📄</div><div><div style="font-weight:800;font-size:14px">Talon mașină</div>'+_tSt+'</div></div>'+_tLine+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px">'+_tBtn+'</div></div>';
   var _rx=rov.map(function(d){return d.exp;}).filter(Boolean).sort().pop(), _rz=_docZile(_rx), _rb='';
   if(_rz!==null){ var _rc=_rz<0?'var(--red)':_rz<=30?'var(--amber)':'var(--green)'; _rb='<div style="font-size:12px;font-weight:700;color:'+_rc+';margin-top:4px">'+(_rz<0?'Expirată de '+(-_rz)+' zile':'Valabilă până la '+new Date(_rx).toLocaleDateString('ro-RO'))+'</div>'; }
   h+='<div class="card" style="margin:0;padding:10px 12px;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="font-size:22px">🛣️</div><div><div style="font-weight:800;font-size:14px">Rovinietă</div>'+(rov.length?'<span style="font-size:11px;font-weight:700;color:var(--green)">✅ Salvată</span>':'<span style="font-size:11px;color:var(--t3)">Neadăugată încă</span>')+'</div></div>'+_rb+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px"><button class="btn btn-primary btn-sm" onclick="docCardEdit(\'rovinieta\')">'+(rov.length?'👁️ Vezi / adaugă':'➕ Adaugă')+'</button></div></div>';
@@ -969,6 +970,7 @@ function _udRowCardBtns(r,mine){
   if(r.kind==='talon' && r.car_id) h+='<button class="btn btn-ghost btn-sm" onclick="udGoCar('+r.car_id+')">🚗 Vezi mașina</button>';
   if(!mine && r.kind!=='talon') h+='<button class="btn btn-ghost btn-sm" onclick="udGoDriver()">👤 Vezi șoferul</button>';
   if(mine && r.kind==='talon') h+='<button class="btn btn-ghost btn-sm" onclick="udEditTalon('+r.car_id+')">✏️ Editează</button>';
+  if(mine && r.file_path) h+='<button class="btn btn-ghost btn-sm" onclick="udDownload(\''+r.id+'\')">⬇️ Descarcă</button>';
   h+='<button class="btn btn-sm" style="background:rgba(255,80,80,0.1);color:var(--red);border:1px solid rgba(255,80,80,0.3)" onclick="udDelete(\''+r.id+'\')">🗑️ Șterge</button>';
   return h;
 }
@@ -1024,6 +1026,13 @@ function udRender(){
 function udToggleTalons(v){ var open=(typeof v==='boolean')?v:!window._udTalonsOpen; if(open) docTab('talon'); else docTab('buletin'); }
 function udGoCar(id){ if(typeof openCar==='function') openCar(id); }
 function udGoDriver(){ if(typeof goTo==='function') goTo('flota'); setTimeout(function(){ try{ fleetTab('membri'); }catch(e){} },400); }
+async function udDownload(id){
+  var r=_udRows.find(function(x){return x.id===id;}); if(!r||!r.file_path) return;
+  try{
+    var s=await supabaseClient.storage.from('user-docs').createSignedUrl(r.file_path,120,{download:(r.kind==='talon'?'talon':r.kind)+'.jpg'});
+    if(s.data&&s.data.signedUrl){ var a=document.createElement('a'); a.href=s.data.signedUrl; a.download=(r.kind||'document')+'.jpg'; document.body.appendChild(a); a.click(); a.remove(); }
+  }catch(e){ try{ showNotification('⚠️ Nu s-a putut descărca','Încearcă din nou.'); }catch(_){} }
+}
 async function udView(id){
   var r=_udRows.find(function(x){return x.id===id;}); if(!r) return;
   var rows=Object.keys(r.data||{}).filter(function(k){return r.data[k];}).map(function(k){return '<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--b2);font-size:13px"><span style="color:var(--t3)">'+(_UD_LBL[k]||k)+'</span><b style="text-align:right;word-break:break-word">'+_udEsc(r.data[k])+'</b></div>';}).join('')||'<div style="color:var(--t3);font-size:13px">Nu sunt date completate.</div>';

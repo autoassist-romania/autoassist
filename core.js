@@ -223,6 +223,7 @@ function cumpRaport(){ showSoon('Checklist mecanic cumpărare SH','Checklistul c
 // ─── NAVIGARE CU HISTORY API ───
 let _navStack = ['dashboard'];
 function _applySection(sec){
+  try{ if(document.getElementById('doc-wz')&&typeof wzClose==='function') wzClose(); if(document.getElementById('doc-card-modal')&&typeof _docModalClose==='function') _docModalClose(); }catch(e){}
   if(SOON_SECTIONS[sec]) sec='dashboard';
   if(!document.getElementById('sec-'+sec)) sec='dashboard';
   try{ _aaEnsureGuard(sec); }catch(e){}
@@ -628,10 +629,12 @@ async function ocrTalon(input) {
     if (d.combustibil) { const el = document.getElementById('m-fuel'); if(el) { Array.from(el.options).forEach(o => { if(o.text.toLowerCase().includes(d.combustibil.toLowerCase())) el.value = o.value; }); } }
     if (d.culoare) { const el = document.getElementById('m-color'); if(el) el.value = d.culoare; }
 
+    let _vinYr='';
+    try{ const v=String(d.serie_sasiu||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(v.length===17){ const codes='ABCDEFGHJKLMNPRSTVWXY123456789'; const i=codes.indexOf(v[9]); if(i>=0){ let y=2010+i; if(i>=20) y=2001+(i-21); if(y>new Date().getFullYear()+1) y-=30; if(y>=1995){ _vinYr=String(y); const ye=document.getElementById('m-yr'); if(ye&&!ye.value) ye.value=_vinYr; } } } }catch(e){}
     const filled = Object.keys(d).filter(k=>d[k] && k!=='an_fabricatie').length;
     status.style.background = 'rgba(0,232,154,0.1)';
     status.style.color = 'var(--green)';
-    status.textContent = `✅ Am extras ${filled} câmpuri din talon! Completează manual anul fabricației și kilometrii.`;
+    status.textContent = `✅ Am extras ${filled} câmpuri din talon! ${_vinYr?'Anul ('+_vinYr+') e estimat din serie șasiu — verifică-l. ':'Completează manual anul fabricației. '}Completează manual kilometrii.`;
 
   } catch(e) {
     status.style.background = 'rgba(255,59,59,0.1)';
@@ -1014,8 +1017,8 @@ function renderCarPage(car) {
     </div>
 
     <!-- Acțiuni periculoase -->
-    <div style="margin-top:8px;text-align:center">
-      <button onclick="if(confirm('Ești sigur că vrei să ștergi ${car.brand} ${car.model} (${car.plate})?')){delCar(${car.id});goTo('garaj')}" style="background:none;border:none;color:var(--t3);font-size:12px;cursor:pointer;text-decoration:underline">🗑️ Șterge mașina din garaj</button>
+    <div style="margin-top:14px">
+      <button onclick="if(confirm('Ești sigur că vrei să ștergi ${car.brand} ${car.model} (${car.plate})?')){delCar(${car.id});goTo('garaj')}" style="width:100%;background:rgba(255,80,80,0.12);border:1.5px solid rgba(255,80,80,0.55);color:#ff6b6b;font-size:15px;font-weight:800;padding:14px;border-radius:12px;cursor:pointer">🗑️ Șterge mașina din garaj</button>
     </div>
   `;
 
