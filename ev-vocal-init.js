@@ -570,23 +570,8 @@ async function loadUserData(userId) {
       localStorage.setItem('autoassist-cars-' + userId, JSON.stringify(cars));
       renderAll();
     } else if(!cached) {
-      // Check old generic cache as migration fallback
-      const oldCache = localStorage.getItem('autoassist-cars');
-      if(oldCache) {
-        try {
-          const oldCars = JSON.parse(oldCache);
-          if(oldCars.length > 0) {
-            cars = oldCars;
-            renderAll();
-            // Migrate to Supabase
-            for(const c of oldCars) {
-              await supabaseClient.from('cars').upsert({...c, user_id: userId});
-            }
-            localStorage.setItem('autoassist-cars-' + userId, oldCache);
-            showNotification('✅ Date recuperate!','Mașinile tale au fost restaurate și sincronizate.');
-          }
-        } catch(e){}
-      }
+      // Cont nou fără mașini: pornește de la zero. Cheia veche comună 'autoassist-cars' nu se mai importă niciodată în alt cont.
+      localStorage.removeItem('autoassist-cars');
     }
   } catch(e) { console.log('loadUserData error:', e); }
 }

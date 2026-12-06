@@ -701,7 +701,8 @@ async function delCar(id){
 }
 function save(){const _uid = currentUser?.id || 'local';
   localStorage.setItem('autoassist-cars-'+_uid, JSON.stringify(cars));
-  localStorage.setItem('autoassist-cars',JSON.stringify(cars));}
+  localStorage.removeItem('autoassist-cars'); // cheia veche, comună tuturor conturilor, nu se mai folosește (altfel un cont nou moștenea mașinile celui anterior)
+}
 
 // ═══ HELPERS ═══
 function dl(d){if(!d)return null;return Math.ceil((new Date(d)-new Date())/864e5);}
