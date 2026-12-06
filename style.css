@@ -642,9 +642,22 @@ html,body,.main{overflow-anchor:none}
     min-height:36px!important;padding:6px 10px!important;font-size:11.5px!important;
   }
 }
-/* ecrane înguste: dispare doar scrisul AutoAssist de lângă sigla, rămâne sigla + cele 2 butoane */
+/* sigla mai vizibilă în bara de sus pe telefon: mai mare, cu contur auriu discret */
+@media(max-width:768px){
+  .mob-top .lm{width:40px!important;height:40px!important;flex-shrink:0}
+  .mob-top .lm img{width:40px!important;height:40px!important;border-radius:10px!important;
+    box-shadow:0 0 0 1px rgba(240,180,41,.55),0 0 12px rgba(240,180,41,.35)}
+}
+/* ecrane înguste, vizitator: sigla + scrisul AutoAssist + cele 2 butoane, toate pe un rând */
 @media(max-width:430px){
-  body:not(.aa-logged) .mob-top .lt{display:none}
   body:not(.aa-logged) .mob-top>div[style*="flex:1"]{display:none}
-  body:not(.aa-logged) .mob-top{justify-content:space-between}
+  body:not(.aa-logged) .mob-top{justify-content:space-between;gap:4px;padding:0 8px}
+  body:not(.aa-logged) .mob-top .logo{gap:6px}
+  body:not(.aa-logged) .mob-top .lt{display:block!important;font-size:15px!important;letter-spacing:0!important;white-space:nowrap}
+  body:not(.aa-logged) .mob-top #mob-login-btn,
+  body:not(.aa-logged) .mob-top #mob-signup-btn{font-size:11px!important;padding:6px 7px!important}
+}
+/* telefoane foarte înguste (sub 350px): scrisul dispare, rămân sigla + butoanele */
+@media(max-width:350px){
+  body:not(.aa-logged) .mob-top .lt{display:none!important}
 }
