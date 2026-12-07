@@ -740,7 +740,7 @@ function save(){const _uid = currentUser?.id || 'local';
 // ═══ HELPERS ═══
 function dl(d){if(!d)return null;return Math.ceil((new Date(d)-new Date())/864e5);}
 function cls(d){if(d===null)return'ok';if(d<=7)return'danger';if(d<=30)return'warn';return'ok';}
-function dT(d){if(d===null)return'—';if(d<0)return`Exp.(${Math.abs(d)}z)`;if(d===0)return'Azi!';return`${d}z`;}
+function dT(d){if(d===null)return'—';if(d<0)return`expirat de ${Math.abs(d)} ${Math.abs(d)===1?'zi':'zile'}`;if(d===0)return'expiră azi!';if(d===1)return'expiră mâine';return`expiră în ${d} zile`;}
 function renewBtn(cid,k,compact){
   if(typeof DOC_RENEW_INFO==='undefined' || !DOC_RENEW_INFO[k]) return '';
   return `<button onclick="event.stopPropagation();docRenew(${cid},'${k}')" style="background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);color:var(--green);border-radius:8px;padding:${compact?'3px 8px':'4px 10px'};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">🔄 ${compact?'Am reînnoit '+DOC_RENEW_INFO[k].label:'Am reînnoit'}</button>`;
@@ -778,7 +778,7 @@ function rDA(){
   cars.forEach(c=>Object.entries(c.docs).forEach(([k,v])=>{const d=dl(v);if(d!==null&&d<=30)items.push({c,k,d});}));
   items.sort((a,b)=>a.d-b.d);
   if(!items.length){el.innerHTML=`<div class="empty"><div class="ei">✅</div><p style="color:var(--t2)">Toate documentele sunt în regulă!</p></div>`;return;}
-  el.innerHTML=items.slice(0,5).map(({c,k,d})=>{const cc=d<=7?'d':'w';return`<div class="ar"><div class="ai2 ${cc}">${d<=7?'🚨':'⚠️'}</div><div class="ainf"><div class="at2">${DN[k]} — ${c.plate}</div><div class="as2">${c.brand} ${c.model}</div></div><div class="db ${cc}">${d<0?'Exp.':d+'z'}</div><div style="margin-left:8px">${renewBtn(c.id,k)}</div></div>`;}).join('');
+  el.innerHTML=items.slice(0,5).map(({c,k,d})=>{const cc=d<=7?'d':'w';return`<div class="ar"><div class="ai2 ${cc}">${d<=7?'🚨':'⚠️'}</div><div class="ainf"><div class="at2">${DN[k]} — ${c.plate}</div><div class="as2">${c.brand} ${c.model}</div></div><div class="db ${cc}">${dT(d)}</div><div style="margin-left:8px">${renewBtn(c.id,k)}</div></div>`;}).join('');
 }
 
 function rGaraj(){

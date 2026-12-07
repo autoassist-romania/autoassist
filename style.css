@@ -665,3 +665,5 @@ html,body,.main{overflow-anchor:none}
 
 /* Fereastra Premium trebuie să apară deasupra altor ferestre (ex. Adaugă mașină la limita gratuită) */
 #mo-upgrade{z-index:700}
+
+.db{white-space:nowrap;font-weight:700;}
