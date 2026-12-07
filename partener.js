@@ -9,6 +9,7 @@
     var u=(typeof currentUser!=='undefined'&&currentUser)?currentUser:null, card=$('aa-partner-card'); if(!card) return;
     var am=(u&&u.app_metadata)||{}, txt=$('aa-partner-txt'), f=$('aa-partner-form'), b=$('aa-partner-btn');
     if(!u){ card.style.display='none'; return; } card.style.display='';
+    if(am.partner!==true){ card.style.display='none'; return; }
     if(am.partner===true){ txt.textContent='✅ Contul tău este Partener: mașini și anunțuri de vânzare gratuite, fără limită (anunțurile sunt active 90 de zile și se reactivează gratuit).'; f.style.display='none'; b.style.display='none'; }
     else if(am.partner_pending===true){ txt.textContent='⏳ Cererea ta a fost trimisă și este în verificare. Te anunțăm pe email când este aprobată.'; f.style.display='none'; b.style.display='none'; }
   }

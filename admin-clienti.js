@@ -21,6 +21,7 @@
         '<button class="btn btn-primary btn-sm" id="adm-tab-clienti" onclick="aaAdmTab(\'clienti\')">👥 Clienți</button>'+
         '<button class="btn btn-sm" id="adm-tab-emailuri" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'emailuri\')">✉️ Emailuri trimise</button>'+
         '<button class="btn btn-sm" id="adm-tab-feedback" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'feedback\')">⭐ Feedback vânzări</button>'+
+        '<button class="btn btn-sm" id="adm-tab-parteneri" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'parteneri\')">🤝 Parteneri</button>'+
       '</div>'+
       '<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+
         '<input class="fi" id="adm-q" style="flex:1;min-width:220px;margin:0" placeholder="Caută: AA-000123, email, telefon sau nume" onkeydown="if(event.key===\'Enter\')aaAdmLoad()">'+
@@ -62,12 +63,34 @@
 
   window.aaAdmTab = function(t){
     tab = t;
-    ['clienti','emailuri','feedback'].forEach(function(k){
+    ['clienti','emailuri','feedback','parteneri'].forEach(function(k){
       var b=$('adm-tab-'+k); if(!b) return;
       b.className = t===k ? 'btn btn-primary btn-sm' : 'btn btn-sm'; b.style.background = t===k ? '' : 'var(--s2)'; b.style.color = t===k ? '' : 'var(--t1)';
     });
-    var q=$('adm-q'); if(q) q.placeholder = t==='clienti' ? 'Caută: AA-000123, email, telefon sau nume' : (t==='feedback' ? 'Filtrează: email, marcă, model sau cuvânt din comentariu' : 'Filtrează: email destinatar, subiect, tip sau AA-000123');
+    var q=$('adm-q'); if(q) q.placeholder = t==='clienti' ? 'Caută: AA-000123, email, telefon sau nume' : (t==='parteneri' ? 'Email-ul contului creat de partener (ex: parc@gmail.com)' : t==='feedback' ? 'Filtrează: email, marcă, model sau cuvânt din comentariu' : 'Filtrează: email destinatar, subiect, tip sau AA-000123');
     aaAdmLoad();
+  };
+
+  window.aaPartnerSet = async function(on){
+    var em=(($('adm-q')||{}).value||'').trim().toLowerCase(), msg=$('adm-msg');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ msg.textContent='Scrie un email valid în câmpul de sus.'; return; }
+    msg.textContent='Se activează…';
+    var r=await supabaseClient.rpc('admin_set_partner',{p_email:em,p_on:!!on});
+    if(r.error||!r.data||!r.data.ok){ msg.textContent = (r.data&&r.data.error==='not_found') ? 'Nu există cont cu emailul „'+em+'”. Rugați partenerul să-și creeze întâi cont gratuit.' : 'Eroare: '+((r.error&&r.error.message)||'necunoscută'); return; }
+    var q=$('adm-q'); if(q) q.value='';
+    var mailOk=null;
+    if(on){
+      try{
+        var nr=await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/partner-request?notify=1',{method:'POST',headers:{'Content-Type':'application/json',Authorization:await aaAuthHeader()},body:JSON.stringify({email:em})});
+        mailOk=nr.ok;
+      }catch(e){ mailOk=false; }
+    }
+    await aaAdmLoad();
+    msg.textContent = on ? '✅ '+em+' este acum Partener. '+(mailOk?'Email de confirmare trimis automat (îl vezi în „Emailuri trimise”).':'⚠️ Contul e activ, dar emailul NU s-a trimis — anunță-l tu.') : 'Dezactivat: '+em;
+  };
+  window.aaPartnerOff = async function(em){
+    if(!confirm('Dezactivezi contul Partener pentru '+em+'?')) return;
+    var q=$('adm-q'); if(q) q.value=em; await aaPartnerSet(false);
   };
 
   var _mails = [];
@@ -91,6 +114,19 @@
              '<td>'+fmtD(c.premium_until)+'</td><td>'+fmtD(c.registered_at)+'</td><td>'+fmt(c.last_active)+'</td></tr>';
         });
         out.innerHTML=h+'</tbody></table>';
+      } else if(tab==='parteneri'){
+        var rp = await supabaseClient.rpc('admin_partners_list');
+        if(rp.error) throw rp.error;
+        var pl=rp.data||[];
+        msg.textContent = 'Scrie emailul din câmpul de sus și apasă „Activează Partener” (contul trebuie creat deja de partener, gratuit). '+pl.length+' parteneri activi.';
+        var hp='<div style="padding:4px 0 12px"><button class="btn btn-gold btn-sm" onclick="aaPartnerSet(true)">✅ Activează Partener</button></div>';
+        if(!pl.length){ out.innerHTML=hp+'<div style="padding:8px 0;color:var(--t3)">Niciun partener activ încă.</div>'; return; }
+        hp+='<table class="tbl"><thead><tr><th>Nr. client</th><th>Nume</th><th>Email</th><th>Cont creat</th><th></th></tr></thead><tbody>';
+        pl.forEach(function(x){
+          hp+='<tr><td style="font-family:\'JetBrains Mono\';color:var(--gold)">'+esc(x.customer_code||'—')+'</td><td>'+esc(x.full_name||'—')+'</td><td>'+esc(x.email)+'</td><td>'+fmtD(x.since)+'</td>'+
+             '<td><button class="btn btn-sm" style="color:var(--red)" onclick="aaPartnerOff(\''+esc(x.email)+'\')">Dezactivează</button></td></tr>';
+        });
+        out.innerHTML=hp+'</tbody></table>';
       } else if(tab==='feedback'){
         var r3 = await supabaseClient.rpc('admin_listing_feedback',{lim:500});
         if(r3.error) throw r3.error;
