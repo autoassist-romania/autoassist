@@ -36,9 +36,10 @@ async function loadAgentHistory(agent, returnHTML=false) {
         .select('*')
         .eq('user_id', currentUser.id)
         .eq('agent', agent)
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: false })
         .limit(30);
       if(!error && data && data.length > 0) {
+        data.reverse(); // ultimele 30 de mesaje, în ordine cronologică
         histData = data;
         chatHistory = data.map(m => ({ role: m.role, content: m.content }));
       }

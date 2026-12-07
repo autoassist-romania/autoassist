@@ -541,38 +541,43 @@ async function loadUserData(userId) {
     carsQ = fleetId ? carsQ.or('user_id.eq.' + userId + ',fleet_id.eq.' + fleetId) : carsQ.eq('user_id', userId);
     const { data, error } = await carsQ;
     if(error) { console.log('Supabase load error:', error); return; }
-    if(data && data.length > 0) {
-      // Merge Supabase + localStorage (păstrăm mașinile locale care nu sunt în Supabase)
-      const localCars = (() => { try { return JSON.parse(localStorage.getItem('autoassist-cars-'+userId)||'[]'); } catch(e){ return []; } })();
-      const supabaseCars = data.map(c => {
-        const local = localCars.find(l=>l.id==c.id);
-        return {...c, docs: c.docs||{}, mnt: c.mnt||{oilInt:10000, oilLast:0}, fotos: ((local?.fotos||[]).some(Boolean) ? local.fotos : (c.fotos||[])), fotoPos: ((local?.fotos||[]).some(Boolean) ? (local.fotoPos||c.fotoPos||[]) : (c.fotoPos||[])), anvelope: local?.anvelope||c.anvelope||{}};
+    // ID-urile mașinilor văzute în cloud pe acest dispozitiv: o mașină locală care NU mai e în cloud dar a fost
+    // văzută acolo înainte a fost ștearsă de pe alt dispozitiv -> o scoatem și de aici (nu o mai „readucem la viață").
+    const knownKey = 'aa_cloud_car_ids_' + userId;
+    let known = new Set(); try{ known = new Set(JSON.parse(localStorage.getItem(knownKey)||'[]').map(String)); }catch(e){}
+    const localCars = (() => { try { return JSON.parse(localStorage.getItem('autoassist-cars-'+userId)||'[]'); } catch(e){ return []; } })();
+    const hasObj = o => o && typeof o==='object' && Object.keys(o).length>0;
+    const supabaseCars = (data||[]).map(c => {
+      const local = localCars.find(l=>l.id==c.id);
+      // Cloud-ul are prioritate (altfel modificarea făcută pe telefon nu ajunge pe laptop); local rămâne doar dacă în cloud nu există încă
+      const cloudFotos = (c.fotos||[]).some(Boolean);
+      return {...c, docs: c.docs||{}, mnt: c.mnt||{oilInt:10000, oilLast:0},
+        fotos: cloudFotos ? c.fotos : (local?.fotos||c.fotos||[]),
+        fotoPos: cloudFotos ? (c.fotoPos||[]) : (local?.fotoPos||c.fotoPos||[]),
+        anvelope: hasObj(c.anvelope) ? c.anvelope : (local?.anvelope||{}),
+        anvData: hasObj(c.anvData) ? c.anvData : (local?.anvData||c.anvData||null)};
+    });
+    const supabaseIds = new Set(supabaseCars.map(c=>String(c.id)));
+    const onlyLocal = localCars.filter(l=>!supabaseIds.has(String(l.id)) && !l.fleet_id && !known.has(String(l.id)));
+    cars = [...supabaseCars, ...onlyLocal];
+    // Mașinile create local și încă neurcate se sincronizează în cloud
+    for(const lc of onlyLocal) {
+      supabaseClient.from('cars').upsert({...lc, user_id: userId}).then(({error})=>{
+        if(!error) console.log('Synced local car to Supabase:', lc.plate);
       });
-      // Adaug mașinile locale care nu sunt în Supabase (salvate recent)
-      const supabaseIds = new Set(supabaseCars.map(c=>String(c.id)));
-      const onlyLocal = localCars.filter(l=>!supabaseIds.has(String(l.id)) && !l.fleet_id); // mașinile de flotă șterse de alt admin nu mai „reînvie"
-      // dacă ai ieșit din flotă / flota a fost ștearsă, nu păstrez local mașinile care nu mai sunt vizibile
-
-      cars = [...supabaseCars, ...onlyLocal];
-      // Sincronizez mașinile locale în Supabase
-      for(const lc of onlyLocal) {
-        supabaseClient.from('cars').upsert({...lc, user_id: userId}).then(({error})=>{
-          if(!error) console.log('Synced local car to Supabase:', lc.plate);
-        });
-      }
-      // Dacă vreo mașină avea poze doar local (nu erau încă în Supabase), le urc acum
-      // ca să nu mai depindă doar de acest dispozitiv/browser
-      supabaseCars.forEach(sc => {
-        const orig = data.find(d=>d.id==sc.id);
-        const hadFotosOnlyLocal = (sc.fotos||[]).some(Boolean) && JSON.stringify(orig?.fotos||[])!==JSON.stringify(sc.fotos);
-        if(hadFotosOnlyLocal && typeof saveCarToCloud === 'function') saveCarToCloud(sc);
-      });
-      localStorage.setItem('autoassist-cars-' + userId, JSON.stringify(cars));
-      renderAll();
-    } else if(!cached) {
-      // Cont nou fără mașini: pornește de la zero. Cheia veche comună 'autoassist-cars' nu se mai importă niciodată în alt cont.
-      localStorage.removeItem('autoassist-cars');
     }
+    // Ce exista doar local (poze, anvelope, anvData) și lipsește în cloud se urcă acum
+    supabaseCars.forEach(sc => {
+      const orig = (data||[]).find(d=>d.id==sc.id);
+      const need = (JSON.stringify(orig?.fotos||[])!==JSON.stringify(sc.fotos)) || (!hasObj(orig?.anvelope) && hasObj(sc.anvelope)) || (!hasObj(orig?.anvData) && hasObj(sc.anvData));
+      if(need && typeof saveCarToCloud === 'function') saveCarToCloud(sc);
+    });
+    known = new Set([...known, ...supabaseIds]);
+    if(!cached && !(data && data.length)) { localStorage.removeItem('autoassist-cars'); }
+    try{ localStorage.setItem(knownKey, JSON.stringify([...known])); }catch(e){}
+    localStorage.setItem('autoassist-cars-' + userId, JSON.stringify(cars));
+    renderAll();
+    try{ if(typeof window._currentCarId!=='undefined' && document.getElementById('sec-masina')?.classList.contains('active')){ const cc=cars.find(x=>String(x.id)===String(window._currentCarId)); if(cc && typeof renderCarPage==='function') renderCarPage(cc); } }catch(e){}
   } catch(e) { console.log('loadUserData error:', e); }
 }
 
@@ -590,6 +595,8 @@ async function saveCarToCloud(car) {
       docs: car.docs,
       mnt: car.mnt,
       anvelope: car.anvelope || {},
+      ...(car.anvData ? {anvData: car.anvData} : {}),
+      ...(car.vin ? {vin: car.vin} : {}), ...(car.engine!=null && car.engine!=='' ? {engine: String(car.engine)} : {}), ...(car.fuel ? {fuel: car.fuel} : {}), ...(car.color ? {color: car.color} : {}),
       fotos: car.fotos || [],
       fotoPos: car.fotoPos || [],
       added: car.added
