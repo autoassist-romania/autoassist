@@ -416,7 +416,7 @@ async function loadDashVanzari(){
         </div>
         <div style="padding:9px 11px 11px">
           <div style="font-size:13px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.brand||''} ${a.model||''}</div>
-          <div style="font-size:13px;color:var(--t1,#fff);font-weight:600;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline">${a.pret?`<span style="color:var(--gold);font-weight:800;font-size:15px">${Number(a.pret).toLocaleString('ro-RO')} EUR</span>`:''}${a.km?`<span>${Number(a.km).toLocaleString('ro-RO')} km</span>`:''}${a.year?`<span>${a.year}</span>`:''}</div>
+          <div style="font-size:13px;color:var(--t1,#fff);font-weight:600;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline">${a.pret?`<span style="color:var(--gold);font-weight:800;font-size:15px">${Number(a.pret).toLocaleString('ro-RO')} EUR</span>`:''}${a.negociabil?`<span style="color:var(--green);font-size:11px;font-weight:700">🤝 Negociabil</span>`:''}${a.km?`<span>${Number(a.km).toLocaleString('ro-RO')} km</span>`:''}${a.year?`<span>${a.year}</span>`:''}</div>
         </div>
       </div>`;
     }).join('')}
@@ -496,7 +496,7 @@ function showAnuntModal(a, opts) {
             <img id="anunt-modal-img" src="${fotos.length?fotos[0]:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1 1%22/>'}" style="width:100%;height:100%;object-fit:${fotos.length?'cover':'contain'}">
             ${!fotos.length?`<div style="position:absolute;font-size:80px">🚗</div>`:''}
             ${fotos.length>1?`<div style="position:absolute;bottom:12px;right:12px;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;padding:3px 10px;border-radius:10px" id="anunt-modal-count">1/${fotos.length}</div>`:''}
-            <div style="position:absolute;bottom:12px;left:12px;background:rgba(0,0,0,0.8);color:#f0b429;font-size:22px;font-weight:900;padding:6px 16px;border-radius:10px">${a.pret} EUR</div>
+            <div style="position:absolute;bottom:12px;left:12px;background:rgba(0,0,0,0.8);color:#f0b429;font-size:22px;font-weight:900;padding:6px 16px;border-radius:10px">${a.pret} EUR${a.negociabil?' <span style="font-size:12px;color:#00e89a;font-weight:700">· negociabil</span>':''}</div>
           </div>
           ${fotos.length>1?`
           <button onclick="anuntModalNav(-1)" style="position:absolute;left:10px;top:130px;background:rgba(0,0,0,0.6);border:none;color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:24px">‹</button>

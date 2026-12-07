@@ -158,7 +158,7 @@ function vanzCar(){
 }
 
 function selectVanzCar(id){
-  selCarId = (cars.find(x=>String(x.id)===String(id))||{id:id}).id; window._vanzEditId=null; window._vanzLoc=null;
+  selCarId = (cars.find(x=>String(x.id)===String(id))||{id:id}).id; window._vanzEditId=null; window._vanzLoc=null; try{ var _ng=document.getElementById('vanz-negoc'); if(_ng) _ng.checked=false; }catch(e){}
   const c = cars.find(x=>String(x.id)===String(id));
   if(!c) return;
   window._vanzCarKey={id:c.id,plate:c.plate};
@@ -463,6 +463,7 @@ function vanzEditeaza(id){
   setv('vanz-brand',a.brand); setv('vanz-model',a.model); setv('vanz-an',a.year); setv('vanz-km',a.km);
   setv('vanz-culoare',a.culoare); setv('vanz-combustibil',a.combustibil); setv('vanz-cutie',a.cutie_viteze); setv('vanz-caroserie',a.caroserie);
   setv('vanz-motor',a.motor_cm3); setv('vanz-putere',a.putere_cp); setv('vanz-locuri',a.locuri); setv('vanz-vin',a.vin);
+  try{ var _ng2=document.getElementById('vanz-negoc'); if(_ng2) _ng2.checked=!!a.negociabil; }catch(e){}
   setv('vanz-pret',a.pret); setv('vanz-desc',a.descriere); setv('vanz-tel',a.tel); setv('vanz-judet',a.judet);
   setv('vanz-localitate',a.localitate); setv('vanz-indicatii',a.indicatii);
   vanzDotariSet(a.dotari);
@@ -625,7 +626,7 @@ async function vanzPublica(){
   const anunt={
     user_id: currentUser?.id || 'anonim',
     plate:c.plate, brand, model, year:an, km,
-    pret: Number(pret), descriere:desc, tel, judet, localitate, indicatii, lat, lng, dotari,
+    pret: Number(pret), negociabil: !!(document.getElementById('vanz-negoc')&&document.getElementById('vanz-negoc').checked), descriere:desc, tel, judet, localitate, indicatii, lat, lng, dotari,
     culoare, combustibil, cutie_viteze, caroserie, motor_cm3, putere_cp, locuri, vin,
     data:new Date().toLocaleDateString('ro-RO'),
     status:'activ',
@@ -663,6 +664,7 @@ async function vanzPublica(){
   if(supabaseClient && currentUser){
     try {
       let {data, error} = await supabaseClient.from('listings').insert([anunt]).select().single();
+      if(error && /negociabil/i.test(error.message||'')){ const a3={...anunt}; delete a3.negociabil; ({data, error} = await supabaseClient.from('listings').insert([a3]).select().single()); }
       if(error && /raport/i.test(error.message||'')){ const a2={...anunt}; delete a2.raport; ({data, error} = await supabaseClient.from('listings').insert([a2]).select().single()); }
       if(error) {
         console.error('Supabase listings error:', error);
@@ -1024,7 +1026,7 @@ async function piataLoad(reset){
             </div>
             <div style="font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${titlu}</div>
           </div>
-          <div style="text-align:right;flex-shrink:0"><div style="font-size:19px;font-weight:900;color:var(--gold);white-space:nowrap">${Number(a.pret).toLocaleString('ro-RO')} €</div></div>
+          <div style="text-align:right;flex-shrink:0"><div style="font-size:19px;font-weight:900;color:var(--gold);white-space:nowrap">${Number(a.pret).toLocaleString('ro-RO')} €</div>${a.negociabil?'<div style="font-size:11px;font-weight:700;color:var(--green);text-align:right">🤝 Negociabil</div>':''}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${chips.map(c=>`<span style="font-size:11px;color:var(--t2);background:rgba(255,255,255,0.06);border-radius:6px;padding:3px 8px">${_rEsc(c)}</span>`).join('')}</div>
         <div style="font-size:11px;color:var(--t3)">📍 ${_rEsc(loc)}${reakt?' · '+reakt:''}</div>
