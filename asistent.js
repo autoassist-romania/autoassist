@@ -410,16 +410,13 @@ async function loadDashVanzari(){
       const emoji=carEmojis[a.brand]||'🚗';
       const esteAlMeu=a.user_id===currentUser?.id;
       return `<div onclick="showAnuntModal(window._dashAnunturi[${ai}])" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform 0.2s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
-        <div style="height:110px;background:linear-gradient(135deg,rgba(79,125,255,0.12),rgba(200,150,12,0.08));display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid rgba(255,255,255,0.06);overflow:hidden">
+        <div style="aspect-ratio:4/3;background:linear-gradient(135deg,rgba(79,125,255,0.12),rgba(200,150,12,0.08));display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
           ${(a.fotos&&a.fotos[0])||a.foto?`<img src="${(a.fotos&&a.fotos[0])||a.foto}" style="width:100%;height:100%;object-fit:cover">`:`<div style="font-size:52px">${emoji}</div>`}
           ${esteAlMeu?`<div style="position:absolute;top:8px;left:8px;background:rgba(79,125,255,0.9);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:10px">AL MEU</div>`:''}
-          <div style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.65);color:var(--gold);font-size:13px;font-weight:800;padding:3px 10px;border-radius:8px">${a.pret} EUR</div>
         </div>
-        <div style="padding:10px 12px">
-          <div style="font-size:14px;font-weight:800;margin-bottom:2px">${a.brand||''} ${a.model||''}</div>
-          <div style="font-size:12px;color:var(--t2)">${a.year||''} · ${a.km?Number(a.km).toLocaleString()+' km':''}</div>
-          <div style="font-size:11px;color:var(--t3);margin-top:4px">📍 ${a.judet||'România'}</div>
-          <div style="font-size:12px;color:var(--t2);margin-top:4px">📞 ${a.tel||''}</div>
+        <div style="padding:9px 11px 11px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.brand||''} ${a.model||''}</div>
+          <div style="font-size:12px;color:var(--t3)">${[a.pret?Number(a.pret).toLocaleString('ro-RO')+' EUR':'',a.km?Number(a.km).toLocaleString('ro-RO')+' km':'',a.year||''].filter(Boolean).join(' · ')}</div>
         </div>
       </div>`;
     }).join('')}
