@@ -416,7 +416,7 @@ async function loadDashVanzari(){
         </div>
         <div style="padding:9px 11px 11px">
           <div style="font-size:13px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.brand||''} ${a.model||''}</div>
-          <div style="font-size:12px;color:var(--t3)">${[a.pret?Number(a.pret).toLocaleString('ro-RO')+' EUR':'',a.km?Number(a.km).toLocaleString('ro-RO')+' km':'',a.year||''].filter(Boolean).join(' · ')}</div>
+          <div style="font-size:13px;color:var(--t1,#fff);font-weight:600;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline">${a.pret?`<span style="color:var(--gold);font-weight:800;font-size:15px">${Number(a.pret).toLocaleString('ro-RO')} EUR</span>`:''}${a.km?`<span>${Number(a.km).toLocaleString('ro-RO')} km</span>`:''}${a.year?`<span>${a.year}</span>`:''}</div>
         </div>
       </div>`;
     }).join('')}
