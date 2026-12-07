@@ -1105,6 +1105,13 @@ function showSeasonalAlert() {
 
   const areAlerta = masiniDeSchimbat.length > 0;
 
+  // Nicio mașină de schimbat (toate schimbate sau All-Season): bara dispare complet până la sezonul următor
+  if(!areAlerta) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+
   el.style.display = 'flex';
   el.style.flexDirection = 'row';
   el.style.flexWrap = 'wrap';
@@ -1183,7 +1190,7 @@ function marcheazaSchimbatAnvelope(sezon, carId) {
   save();
   if(typeof saveCarsToCloud === 'function') saveCarsToCloud();
   showSeasonalAlert();
-  showNotification('✅ Gata!', `Următoarea alertă (${trebuieIarna?'de vară':'de iarnă'}) apare din ${labelUrmator}.`);
+  showNotification('✅ Gata!', `Alerta dispare. Va reapărea în sezonul ${trebuieIarna?'cald':'rece'}, din ${labelUrmator}.`);
 }
 
 // ═══ CHECKLIST ═══

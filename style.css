@@ -667,3 +667,19 @@ html,body,.main{overflow-anchor:none}
 #mo-upgrade{z-index:700}
 
 .db{white-space:nowrap;font-weight:700;}
+
+/* ═══ Dashboard: butoane „Vezi toate / Garaj complet / Vinde mașina ta" în tonul aplicației + liste cu 3 rânduri vizibile ═══ */
+.cl-btn{white-space:nowrap;border:none;color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:10px;background:linear-gradient(135deg,#4f7dff,#a259ff);box-shadow:0 3px 14px rgba(79,125,255,0.32);}
+.cl-btn:hover{background:linear-gradient(135deg,#6a92ff,#b377ff);transform:translateY(-1px);}
+.cl-btn.cl-green{background:linear-gradient(135deg,#00e89a,#00b87a);color:#000;box-shadow:0 3px 14px rgba(0,232,154,0.3);}
+.cl-btn.cl-green:hover{background:linear-gradient(135deg,#2cf0ae,#00cc88);}
+#d-c.dash-scroll{height:auto;max-height:200px;}
+#d-al.dash-scroll{height:auto;max-height:270px;}
+@media(max-width:768px){
+  .ch-wrap{flex-wrap:wrap;gap:10px;}
+  .ch-wrap>div{width:100%;display:flex;gap:8px;}
+  .ch-wrap>div .cl-btn{flex:1;justify-content:center;}
+  #d-al .ar{flex-wrap:wrap;gap:6px 10px;}
+  #d-al .ainf{flex:1 1 calc(100% - 60px);min-width:0;}
+  #d-al .db{margin-left:54px;}
+}

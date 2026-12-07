@@ -516,6 +516,7 @@
       <button class="btn btn-sm" onclick="goTo('vanzare')" style="background:linear-gradient(135deg,#00e89a,#00b87a);color:#000;font-weight:700;box-shadow:0 3px 14px rgba(0,232,154,0.3)">💰 Vinde Mașina</button>
       <button class="btn btn-sm" onclick="goTo('verificare')" style="background:linear-gradient(135deg,#ff8c20,#ff6a00);border:none;color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 16px rgba(255,120,0,0.4)"><svg viewBox="0 0 288 40" style="height:13px;width:auto;display:block"><use href="#cv-logo-svg"/></svg><span style="font-size:10px;font-weight:800;background:rgba(0,0,0,0.2);padding:2px 7px;border-radius:6px">-20%</span></button>
       <button class="btn btn-primary btn-sm" onclick="openM('add-car')">+ Adaugă mașină</button>
+      <button class="btn btn-sm" onclick="goTo('garaj')" style="background:linear-gradient(135deg,#1fb6ff,#4f7dff);color:#fff;font-weight:700;box-shadow:0 3px 14px rgba(31,182,255,0.32)">🚗 Garajul meu</button>
     </div>
   </div>
   <div class="g4">
@@ -537,11 +538,11 @@
 
   <!-- RUBRICA VANZARI PE DASHBOARD -->
   <div class="card" style="margin-top:0">
-    <div class="ch">
+    <div class="ch ch-wrap">
       <span class="ct ct-btn" onclick="goTo('piata')">💰 Mașini de Vânzare pe AutoAssist</span>
-      <div style="display:flex;gap:14px">
+      <div style="display:flex;gap:8px">
         <span class="cl cl-btn" onclick="goTo('piata')">Vezi toate →</span>
-        <span class="cl cl-btn" onclick="goTo('vanzare')">Vinde mașina ta →</span>
+        <span class="cl cl-btn cl-green" onclick="goTo('vanzare')">Vinde mașina ta →</span>
       </div>
     </div>
     <div id="dash-vanz-lista">
