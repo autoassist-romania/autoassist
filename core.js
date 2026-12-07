@@ -730,6 +730,13 @@ async function delCar(id){
       if(!(_del && _del.fleet_id)) q = q.eq('user_id', currentUser.id); // mașinile de flotă: ștergerea o validează RLS (doar admin)
       await q;
     } catch(e) {}
+    // Anunțul mașinii șterse rămânea activ în piață: întrebăm ce s-a întâmplat cu el
+    try{
+      if(_del && _del.plate && typeof vanzFeedbackOpen==='function'){
+        const {data:_ls}=await supabaseClient.from('listings').select('*').eq('user_id',currentUser.id).eq('plate',_del.plate).limit(1);
+        if(_ls && _ls[0]){ window._vanzLista=(window._vanzLista||[]).filter(x=>String(x.id)!==String(_ls[0].id)).concat([_ls[0]]); vanzFeedbackOpen(_ls[0],_ls[0].id,'Ai șters mașina din garaj, dar anunțul ei e încă activ în piață.'); }
+      }
+    }catch(e){}
   }
 }
 function save(){const _uid = currentUser?.id || 'local';

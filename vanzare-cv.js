@@ -851,8 +851,7 @@ function vanzPlateste(id){
   if(typeof billingListingCheckout==='function') billingListingCheckout(id);
 }
 
-async function vanzSterge(id){
-  if(!confirm('Ștergi anunțul?'))return;
+async function vanzStergeDo(id){
   if(supabaseClient && currentUser){
     try { await supabaseClient.from('listings').delete().eq('id',id).eq('user_id',currentUser.id); } catch(e){}
   }
@@ -861,6 +860,59 @@ async function vanzSterge(id){
   localStorage.setItem('vanz_anunturi',JSON.stringify(anunturi));
   vanzLoadLista();
   loadDashVanzari();
+}
+
+/* Ștergerea unui anunț = „Ce s-a întâmplat?” + rating + părere (ajunge în panoul admin → statistică) */
+function _fbEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function vanzFeedbackOpen(a, id, note){
+  a=a||{}; document.getElementById('vanz-fb')?.remove();
+  window._fb={id:id,a:a,outcome:'',rating:0};
+  const titlu=_fbEsc(((a.brand||'')+' '+(a.model||'')+' '+(a.year||'')).trim()||'Anunțul tău');
+  const opt=(k,t)=>`<button type="button" data-o="${k}" onclick="vanzFbOutcome('${k}')" style="width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:12px;border:1.5px solid var(--b2);background:var(--s2);color:var(--t1);font-weight:700;font-size:14px;cursor:pointer">${t}</button>`;
+  document.body.insertAdjacentHTML('beforeend',`<div id="vanz-fb" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto">
+    <div style="background:var(--s1);border:1px solid var(--b2);border-radius:18px;max-width:460px;width:100%;margin:auto;padding:18px">
+      <div style="font-size:18px;font-weight:900;margin-bottom:2px">Ce s-a întâmplat cu anunțul?</div>
+      <div style="font-size:13px;color:var(--t3);margin-bottom:${note?'6':'14'}px">${titlu}${a.pret?' · '+_fbEsc(Number(a.pret).toLocaleString('ro-RO'))+' EUR':''}</div>
+      ${note?`<div style="font-size:12px;color:var(--gold);margin-bottom:12px">${_fbEsc(note)}</div>`:''}
+      ${opt('vandut_autoassist','✅ Am vândut mașina prin AutoAssist')}
+      ${opt('vandut_altundeva','🤝 Am vândut-o în altă parte')}
+      ${opt('nevandut','↩️ Nu am vândut, retrag anunțul')}
+      <div style="font-size:13px;font-weight:700;margin:12px 0 6px">Cum ți s-a părut AutoAssist?</div>
+      <div id="vanz-fb-stars" style="display:flex;gap:6px;margin-bottom:12px">${[1,2,3,4,5].map(n=>`<button type="button" onclick="vanzFbRate(${n})" data-s="${n}" style="font-size:30px;line-height:1;background:none;border:none;cursor:pointer;color:var(--t3);padding:2px">★</button>`).join('')}</div>
+      <textarea id="vanz-fb-txt" maxlength="1000" rows="3" class="fi" placeholder="Ce a mers bine și ce putem face mai bine? (opțional)" style="width:100%;resize:vertical"></textarea>
+      <button id="vanz-fb-go" type="button" onclick="vanzFbSubmit()" class="btn btn-primary btn-full" style="margin-top:12px;opacity:.5">Trimite și șterge anunțul</button>
+      <button type="button" onclick="vanzFbSkip()" class="btn btn-ghost btn-full" style="margin-top:8px">Doar șterge anunțul, fără părere</button>
+      <button type="button" onclick="document.getElementById('vanz-fb')?.remove()" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--t3);font-size:12px;cursor:pointer;text-decoration:underline">Anulează, păstrez anunțul</button>
+    </div></div>`);
+}
+function vanzFbOutcome(k){
+  window._fb.outcome=k;
+  document.querySelectorAll('#vanz-fb [data-o]').forEach(b=>{ const on=b.dataset.o===k; b.style.borderColor=on?'var(--gold)':'var(--b2)'; b.style.background=on?'rgba(240,180,41,0.12)':'var(--s2)'; });
+  const g=document.getElementById('vanz-fb-go'); if(g) g.style.opacity='1';
+}
+function vanzFbRate(n){
+  window._fb.rating=n;
+  document.querySelectorAll('#vanz-fb-stars [data-s]').forEach(b=>{ b.style.color=(+b.dataset.s<=n)?'#f0b429':'var(--t3)'; });
+}
+async function vanzFbSubmit(){
+  const f=window._fb||{}; if(!f.outcome){ showNotification('Alege ce s-a întâmplat','Selectează una dintre cele 3 variante.'); return; }
+  const a=f.a||{}, txt=(document.getElementById('vanz-fb-txt')?.value||'').trim();
+  if(supabaseClient && currentUser){
+    try{
+      const zile=a.created_at?Math.max(0,Math.round((Date.now()-new Date(a.created_at))/864e5)):null;
+      await supabaseClient.from('listing_feedback').insert({user_id:currentUser.id,listing_id:String(f.id||''),outcome:f.outcome,rating:f.rating||null,comment:txt||null,brand:a.brand||null,model:a.model||null,year:a.year?Number(a.year):null,pret:a.pret?Number(a.pret):null,zile_active:zile,pachet:a.pachet||null});
+    }catch(e){ console.warn('feedback',e); }
+  }
+  document.getElementById('vanz-fb')?.remove();
+  await vanzStergeDo(f.id);
+  showNotification('Mulțumim! 🙏','Părerea ta ne ajută să facem AutoAssist mai bun.');
+}
+async function vanzFbSkip(){
+  const f=window._fb||{}; document.getElementById('vanz-fb')?.remove(); await vanzStergeDo(f.id);
+}
+function vanzSterge(id){
+  const a=(window._vanzLista||[]).find(x=>String(x.id)===String(id))||{};
+  vanzFeedbackOpen(a,id);
 }
 
 // ═══ PIAȚA AUTO — pagină separată, cu căutare, filtre și toate anunțurile active ═══

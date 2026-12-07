@@ -20,6 +20,7 @@
       '<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">'+
         '<button class="btn btn-primary btn-sm" id="adm-tab-clienti" onclick="aaAdmTab(\'clienti\')">👥 Clienți</button>'+
         '<button class="btn btn-sm" id="adm-tab-emailuri" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'emailuri\')">✉️ Emailuri trimise</button>'+
+        '<button class="btn btn-sm" id="adm-tab-feedback" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'feedback\')">⭐ Feedback vânzări</button>'+
       '</div>'+
       '<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+
         '<input class="fi" id="adm-q" style="flex:1;min-width:220px;margin:0" placeholder="Caută: AA-000123, email, telefon sau nume" onkeydown="if(event.key===\'Enter\')aaAdmLoad()">'+
@@ -61,10 +62,11 @@
 
   window.aaAdmTab = function(t){
     tab = t;
-    var a=$('adm-tab-clienti'), b=$('adm-tab-emailuri');
-    if(a){ a.className = t==='clienti' ? 'btn btn-primary btn-sm' : 'btn btn-sm'; a.style.background = t==='clienti' ? '' : 'var(--s2)'; a.style.color = t==='clienti' ? '' : 'var(--t1)'; }
-    if(b){ b.className = t==='emailuri' ? 'btn btn-primary btn-sm' : 'btn btn-sm'; b.style.background = t==='emailuri' ? '' : 'var(--s2)'; b.style.color = t==='emailuri' ? '' : 'var(--t1)'; }
-    var q=$('adm-q'); if(q) q.placeholder = t==='clienti' ? 'Caută: AA-000123, email, telefon sau nume' : 'Filtrează: email destinatar, subiect, tip sau AA-000123';
+    ['clienti','emailuri','feedback'].forEach(function(k){
+      var b=$('adm-tab-'+k); if(!b) return;
+      b.className = t===k ? 'btn btn-primary btn-sm' : 'btn btn-sm'; b.style.background = t===k ? '' : 'var(--s2)'; b.style.color = t===k ? '' : 'var(--t1)';
+    });
+    var q=$('adm-q'); if(q) q.placeholder = t==='clienti' ? 'Caută: AA-000123, email, telefon sau nume' : (t==='feedback' ? 'Filtrează: email, marcă, model sau cuvânt din comentariu' : 'Filtrează: email destinatar, subiect, tip sau AA-000123');
     aaAdmLoad();
   };
 
@@ -89,6 +91,30 @@
              '<td>'+fmtD(c.premium_until)+'</td><td>'+fmtD(c.registered_at)+'</td><td>'+fmt(c.last_active)+'</td></tr>';
         });
         out.innerHTML=h+'</tbody></table>';
+      } else if(tab==='feedback'){
+        var r3 = await supabaseClient.rpc('admin_listing_feedback',{lim:500});
+        if(r3.error) throw r3.error;
+        var all=r3.data||[], ql=q.trim().toLowerCase();
+        var fr = ql ? all.filter(function(f){ return [f.email,f.brand,f.model,f.comment,f.customer_code].join(' ').toLowerCase().indexOf(ql)>=0; }) : all;
+        var OUT={vandut_autoassist:'✅ Vândută prin AutoAssist',vandut_altundeva:'🤝 Vândută în altă parte',nevandut:'↩️ Nevândută'};
+        var rated=fr.filter(function(f){return f.rating;}), avg=rated.length?(rated.reduce(function(s,f){return s+f.rating;},0)/rated.length):0;
+        var sold=fr.filter(function(f){return f.outcome==='vandut_autoassist';}).length;
+        var dist=[5,4,3,2,1].map(function(n){ var c=rated.filter(function(f){return f.rating===n;}).length; var w=rated.length?Math.round(c*100/rated.length):0; return '<div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="width:26px">'+n+' ★</span><div style="flex:1;height:8px;background:var(--s2);border-radius:6px;overflow:hidden"><div style="width:'+w+'%;height:100%;background:#f0b429"></div></div><span style="width:26px;text-align:right;color:var(--t3)">'+c+'</span></div>'; }).join('');
+        msg.textContent = fr.length+' răspunsuri'+(ql?' pentru „'+q+'”':'');
+        if(!fr.length){ out.innerHTML='<div style="padding:16px;color:var(--t3)">Niciun feedback încă. Apare când un utilizator își șterge un anunț.</div>'; return; }
+        var h3='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">'+
+          '<div class="stat"><div class="sl">Răspunsuri</div><div class="sv">'+fr.length+'</div></div>'+
+          '<div class="stat"><div class="sl">Rating mediu</div><div class="sv" style="color:#f0b429">'+(rated.length?avg.toFixed(1)+' ★':'—')+'</div><div class="sm">'+rated.length+' evaluări</div></div>'+
+          '<div class="stat"><div class="sl">Vândute prin AutoAssist</div><div class="sv" style="color:var(--green)">'+sold+'</div><div class="sm">'+Math.round(sold*100/fr.length)+'% din răspunsuri</div></div>'+
+          '<div class="stat" style="display:flex;flex-direction:column;gap:3px;justify-content:center">'+dist+'</div></div>';
+        h3+='<table class="tbl"><thead><tr><th>Data</th><th>Client</th><th>Mașină</th><th>Preț</th><th>Zile active</th><th>Rezultat</th><th>Rating</th><th>Părere</th></tr></thead><tbody>';
+        fr.forEach(function(f){
+          h3+='<tr><td>'+fmt(f.created_at)+'</td><td>'+esc(f.email||'—')+(f.customer_code?'<br><span style="font-family:\'JetBrains Mono\';color:var(--gold);font-size:11px">'+esc(f.customer_code)+'</span>':'')+'</td>'+
+             '<td>'+esc(((f.brand||'')+' '+(f.model||'')+' '+(f.year||'')).trim()||'—')+'</td><td>'+(f.pret?esc(Number(f.pret).toLocaleString('ro-RO'))+' EUR':'—')+'</td><td>'+(f.zile_active!=null?esc(f.zile_active):'—')+'</td>'+
+             '<td>'+esc(OUT[f.outcome]||f.outcome)+'</td><td style="color:#f0b429;white-space:nowrap">'+(f.rating?'★'.repeat(f.rating)+'<span style="color:var(--t3)">'+'★'.repeat(5-f.rating)+'</span>':'—')+'</td>'+
+             '<td style="min-width:220px;white-space:normal">'+esc(f.comment||'')+'</td></tr>';
+        });
+        out.innerHTML=h3+'</tbody></table>';
       } else {
         var r2 = await supabaseClient.rpc('admin_email_log',{q:q.trim(),lim:100});
         if(r2.error) throw r2.error;
