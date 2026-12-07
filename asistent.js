@@ -371,7 +371,7 @@ async function loadDashVanzari(){
   if(!el)return;
 
   // Citeste din Supabase - anunturile TUTUROR utilizatorilor
-  let anunturi=[];
+  let anunturi=[]; let _sbOk=false;
   if(supabaseClient){
     try {
       const {data,error}=await supabaseClient
@@ -380,12 +380,14 @@ async function loadDashVanzari(){
         .eq('status','activ')
         .order('created_at',{ascending:false})
         .limit(6);
-      if(data && data.length) anunturi=data;
+      if(!error && data){ anunturi=data; _sbOk=true; }
     } catch(e){}
   }
   // Merge Supabase + localStorage (toate anunturile active)
   const localAnunturi = JSON.parse(localStorage.getItem('vanz_anunturi')||'[]').filter(a=>a.status==='activ');
-  if(!anunturi.length && localAnunturi.length) {
+  if(_sbOk) {
+    /* serverul a răspuns: arătăm doar anunțurile reale, nu copiile vechi din telefon */
+  } else if(!anunturi.length && localAnunturi.length) {
     anunturi = localAnunturi.slice(-6).reverse();
   } else if(anunturi.length) {
     // Adaug si localAnunturi care nu sunt in Supabase (nu au supabase_id)

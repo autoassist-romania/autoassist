@@ -797,19 +797,19 @@ async function vanzLoadLista(){
   const statActiv=document.getElementById('vanz-stat-activ');
   const statTotal=document.getElementById('vanz-stat-total');
 
-  let anunturi=[];
+  let anunturi=[]; let _sbOk2=false;
   if(supabaseClient && currentUser){
     try {
-      const {data}=await supabaseClient
+      const {data,error}=await supabaseClient
         .from('listings')
         .select('*')
         .eq('user_id', currentUser.id)
         .order('created_at',{ascending:false});
-      if(data) anunturi=data;
+      if(!error && data){ anunturi=data; _sbOk2=true; }
     } catch(e){}
   }
-  // Fallback localStorage
-  if(!anunturi.length){
+  // Fallback localStorage — doar dacă serverul nu a răspuns (offline / neautentificat)
+  if(!_sbOk2 && !anunturi.length){
     anunturi=JSON.parse(localStorage.getItem('vanz_anunturi')||'[]');
   }
 
