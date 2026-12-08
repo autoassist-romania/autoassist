@@ -58,7 +58,7 @@ function buildAutomobilusUrl(brand, catId) {
   return buildAutomobilusLink(slug ? '/piese-auto/'+slug : '/piese-auto');
 }
 
-// ═══ AUTOECO.RO (afiliat 2Performant) ═══
+// ═══ AUTOECO.RO — program de afiliere ÎNCHIS din 14.10.2026 (nu se mai folosește în UI) ═══
 const AUTOECO_AFF_CODE = 'da6b1b8eb';
 const AUTOECO_UNIQUE   = '7cf7c22ce';
 function buildAutoEcoLink(path) {
@@ -447,7 +447,7 @@ function renderPieseGrid() {
     <div style="margin-top:16px;padding:12px 16px;background:var(--s2);border-radius:12px;display:flex;gap:10px;align-items:flex-start">
       <span style="font-size:18px;flex-shrink:0">🔍</span>
       <div style="font-size:11px;color:var(--t3);line-height:1.5">
-        AutoEco, Automobilus și eMAG verifică compatibilitatea pieselor cu <strong>${car.brand} ${car.model} ${car.year||''}</strong>.
+        Automobilus și eMAG verifică compatibilitatea pieselor cu <strong>${car.brand} ${car.model} ${car.year||''}</strong>.
         ${car.vin?`VIN: <strong>${car.vin}</strong> — folosește-l pe magazine pentru precizie maximă.`:'Adaugă VIN-ul în Garaj pentru filtrare precisă.'}
         <br>Apasă ⚙️ pe orice piesă pentru a seta intervalul și data ultimei schimbări.
       </div>
@@ -632,7 +632,7 @@ function pieseResetConfig(carId) {
 
 function pieseCopiazaVin(vin) {
   navigator.clipboard.writeText(vin).then(() => {
-    showNotification('📋 VIN copiat!', `Lipește-l în căsuța de căutare VIN de pe site-ul magazinului (AutoEco/Automobilus) — nu îl putem completa noi automat, e un widget al lor.`);
+    showNotification('📋 VIN copiat!', `Lipește-l în căsuța de căutare VIN de pe site-ul magazinului (Automobilus) — nu îl putem completa noi automat, e un widget al lor.`);
   }).catch(() => {
     showNotification('⚠️ Eroare', 'Nu am putut copia — copiază manual: ' + vin);
   });
@@ -874,7 +874,6 @@ async function pieseCautaLiber() {
     showStoreChooser(q, null, [
       { nume: 'Janta.ro — Vară',        icon: '☀️', url: buildJantaLink(`/wheelsportal/84677/tyres/${lat}/${prof}R${diam}/vara`) },
       { nume: 'Janta.ro — Iarnă',       icon: '❄️', url: buildJantaLink(`/wheelsportal/84677/tyres/${lat}/${prof}R${diam}/iarna`) },
-      { nume: 'AutoEco — Anvelope',     icon: '🟣', url: buildAutoEcoTireUrl(lat, prof, diam) },
       { nume: 'eMAG — Anvelope',        icon: '🟠', url: EMAG_ANVELOPE_LINK, sub: 'Categoria de anvelope de pe eMAG' },
       { nume: 'Janta.ro — Set complet', icon: '🛞', url: buildJantaLink(jantaSetPath), sub: 'Jantă + anvelopă, gata montate' },
     ], car ? `${car.brand} ${car.model}` : '');
@@ -884,9 +883,8 @@ async function pieseCautaLiber() {
   // Detectez categoria din textul căutat, ca link-urile să ducă direct la categoria corectă (nu la pagina generală)
   const catId = detectCategoryFromText(q);
 
-  // Automobilus & AutoEco — folosesc categoria detectată dacă există pagină dedicată pentru ea
+  // Automobilus — folosește categoria detectată dacă există pagină dedicată pentru ea
   const automobilusUrl = buildAutomobilusUrl(car?.brand, catId);
-  const autoEcoUrl = buildAutoEcoUrl(car?.brand, catId);
 
   // eMAG — căutare directă (fără tracking afiliat momentan, actualizăm când ai link-ul din Profitshare)
   const emagUrl = EMAG_LINK;
@@ -898,15 +896,13 @@ async function pieseCautaLiber() {
   // AutoDoc scos temporar — nu avem confirmare că a fost aprobat pe Awin, nici structura reală de URL verificată
   showStoreChooser(q, produsGasit, [
     { nume: 'Automobilus.ro', icon: '🟢', url: automobilusUrl },
-    { nume: 'AutoEco',        icon: '🟣', url: autoEcoUrl },
     { nume: 'eMAG',           icon: '🟠', url: emagUrl, sub: 'Nu doar piese — comanzi orice de pe eMAG' },
   ], car ? `${car.brand} ${car.model}` : '');
 }
 
-// ═══ BUTON UNIC PE CARDUL DE CATEGORIE → popup cu toate magazinele (AutoEco, Automobilus, eMAG) ═══
+// ═══ BUTON UNIC PE CARDUL DE CATEGORIE → popup cu toate magazinele (Automobilus, eMAG) ═══
 async function pieseAlegeMagazinCategorie(catId, catLabel, carBrand, carModel) {
   const automobilusUrl = buildAutomobilusUrl(carBrand, catId);
-  const autoEcoUrl = buildAutoEcoUrl(carBrand, catId);
   const emagUrl = EMAG_LINK;
   const masina = [carBrand, carModel].filter(Boolean).join(' ');
 
@@ -915,7 +911,6 @@ async function pieseAlegeMagazinCategorie(catId, catLabel, carBrand, carModel) {
 
   showStoreChooser(catLabel, produsGasit, [
     { nume: 'Automobilus.ro', icon: '🟢', url: automobilusUrl },
-    { nume: 'AutoEco',        icon: '🟣', url: autoEcoUrl },
     { nume: 'eMAG',           icon: '🟠', url: emagUrl, sub: 'Nu doar piese — comanzi orice de pe eMAG' },
   ], masina);
 }
