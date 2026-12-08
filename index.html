@@ -249,6 +249,7 @@
   </nav>
   <div class="sf">
     <button id="sidebar-premium-btn" onclick="goTo('premium')" style="display:none;width:100%;margin-bottom:8px;padding:10px;background:linear-gradient(135deg,#f0b429,#e09e1a);border:none;border-radius:11px;color:#000;font-size:12px;font-weight:800;cursor:pointer;align-items:center;justify-content:center;gap:6px">👑 Activează Premium</button>
+    <button id="sidebar-invite-btn" onclick="inviteOpen()" style="display:flex;width:100%;margin-bottom:8px;padding:10px;background:linear-gradient(135deg,#00e89a,#00b87a);border:none;border-radius:11px;color:#000;font-size:12px;font-weight:800;cursor:pointer;align-items:center;justify-content:center;gap:6px">🎁 Invită un prieten</button>
     <button id="sidebar-install-btn" onclick="pwaOpenInstallFromPill()" style="display:none;width:100%;margin-bottom:8px;padding:10px;background:linear-gradient(135deg,#4f7dff,#7c5cfc);border:none;border-radius:11px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;align-items:center;justify-content:center;gap:6px">📲 Instalează aplicația</button>
     <div class="upill" id="user-pill" title="Meniul contului meu" onclick="userPillClick()">
       <div class="av" style="background:linear-gradient(135deg,#4f7dff,#7c5cfc);font-size:12px;font-weight:800" id="upill-avatar">AA</div>
@@ -525,6 +526,11 @@
     <div class="stat" onclick="goTo('documente')" style="cursor:pointer"><div class="sl">Alerte</div><div class="sv" style="color:var(--amber)" id="s-a">0</div><div class="sm">documente urgente</div></div>
     <div class="stat" onclick="goTo('documente')" style="cursor:pointer"><div class="sl">Doc. valide</div><div class="sv" style="color:var(--green)" id="s-o">0</div><div class="sm">în regulă</div></div>
     <div class="stat" onclick="goTo('documente')" style="cursor:pointer"><div class="sl">Critice</div><div class="sv" style="color:var(--red)" id="s-r">0</div><div class="sm">sub 7 zile</div></div>
+  </div>
+  <div class="card" onclick="inviteOpen()" style="cursor:pointer;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,rgba(0,232,154,0.10),rgba(31,182,255,0.08));border:1px solid rgba(0,232,154,0.35)">
+    <div style="font-size:34px">🎁</div>
+    <div style="flex:1;min-width:180px"><div style="font-size:15px;font-weight:800">Invită un prieten pe AutoAssist</div><div style="font-size:12px;color:var(--t2);margin-top:2px">Trimite aplicația prin WhatsApp, SMS sau email. Prietenii tăi nu mai uită de RCA, ITP și rovinietă.</div></div>
+    <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();inviteOpen()">Invită acum →</button>
   </div>
   <div class="g2" style="align-items:start">
     <div class="card">
@@ -2478,6 +2484,28 @@
       <div class="md-x" onclick="closeM('anvelope-sezon')">✕</div>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px" id="anvelope-sezon-list"></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-invite">
+  <div class="md">
+    <div class="md-handle"></div>
+    <div class="md-h">
+      <div class="md-t">🎁 Invită un prieten</div>
+      <div class="md-x" onclick="closeM('invite')">✕</div>
+    </div>
+    <p style="font-size:13px;color:var(--t2);margin-bottom:12px">Alege cum vrei să trimiți invitația. Mesajul e gata scris, îl poți modifica înainte să-l trimiți.</p>
+    <div class="fg"><textarea class="fi" id="invite-text" rows="4" style="resize:vertical"></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+      <button class="btn btn-sm" onclick="inviteShare('wa')" style="background:#25d366;color:#000;font-weight:800">💬 WhatsApp</button>
+      <button class="btn btn-sm" onclick="inviteShare('sms')" style="background:linear-gradient(135deg,#1fb6ff,#4f7dff);color:#fff;font-weight:800">✉️ SMS</button>
+      <button class="btn btn-sm" onclick="inviteShare('mail')" style="background:linear-gradient(135deg,#ff8c20,#ff6a00);color:#fff;font-weight:800">📧 Email</button>
+      <button class="btn btn-sm" onclick="inviteShare('tg')" style="background:#229ed9;color:#fff;font-weight:800">✈️ Telegram</button>
+      <button class="btn btn-sm" onclick="inviteShare('fb')" style="background:#1877f2;color:#fff;font-weight:800">📘 Facebook</button>
+      <button class="btn btn-sm" onclick="inviteShare('copy')" style="background:linear-gradient(135deg,#a259ff,#7c3aed);color:#fff;font-weight:800">🔗 Copiază linkul</button>
+    </div>
+    <button class="btn btn-primary btn-full" id="invite-native-btn" onclick="inviteShare('native')" style="display:none">📤 Alte aplicații…</button>
+    <div id="invite-msg" style="margin-top:10px;font-size:12px;min-height:16px;color:var(--green);text-align:center"></div>
   </div>
 </div>
 

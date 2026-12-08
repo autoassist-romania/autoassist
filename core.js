@@ -1861,3 +1861,32 @@ function saveKey(){
   if(st){ st.style.display='block'; st.style.background='rgba(0,232,154,0.1)'; st.style.border='1px solid rgba(0,232,154,0.25)'; st.style.color='var(--green)'; st.textContent='✅ API Key salvat.'; }
 }
 function comPiese(plate){ goTo('piese'); }
+
+// ═══ INVITĂ UN PRIETEN ═══
+var INVITE_URL='https://www.autoassist.ro/?utm_source=invite&utm_medium=share';
+function inviteDefaultText(){
+  return 'Folosesc AutoAssist, aplicația pentru șoferi: îmi amintește când expiră RCA, ITP și rovinieta, are garaj virtual și asistent AI pentru mașină. E gratuită. Încearc-o: '+INVITE_URL;
+}
+function inviteOpen(){
+  var t=document.getElementById('invite-text'); if(t) t.value=inviteDefaultText();
+  var nb=document.getElementById('invite-native-btn'); if(nb) nb.style.display=navigator.share?'block':'none';
+  var m=document.getElementById('invite-msg'); if(m) m.textContent='';
+  openM('invite');
+}
+function inviteShare(kind){
+  var t=document.getElementById('invite-text'); var txt=(t&&t.value.trim())||inviteDefaultText();
+  if(txt.indexOf('autoassist.ro')<0) txt+=' '+INVITE_URL;
+  var enc=encodeURIComponent(txt), msg=document.getElementById('invite-msg');
+  var say=function(x){ if(msg) msg.textContent=x; };
+  if(kind==='wa') window.open('https://wa.me/?text='+enc,'_blank','noopener');
+  else if(kind==='sms') window.location.href='sms:?&body='+enc;
+  else if(kind==='mail') window.location.href='mailto:?subject='+encodeURIComponent('Încearcă AutoAssist, aplicația pentru șoferi')+'&body='+enc;
+  else if(kind==='tg') window.open('https://t.me/share/url?url='+encodeURIComponent(INVITE_URL)+'&text='+encodeURIComponent(txt.replace(INVITE_URL,'').trim()),'_blank','noopener');
+  else if(kind==='fb') window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(INVITE_URL)+'&quote='+encodeURIComponent(txt.replace(INVITE_URL,'').trim()),'_blank','noopener');
+  else if(kind==='native'&&navigator.share) navigator.share({title:'AutoAssist',text:txt.replace(INVITE_URL,'').trim(),url:INVITE_URL}).catch(function(){});
+  else if(kind==='copy'){
+    var done=function(){ say('Link copiat ✓'); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){ if(t){t.select();document.execCommand('copy');done();} });
+    else if(t){ t.select(); try{document.execCommand('copy');}catch(e){} done(); }
+  }
+}
