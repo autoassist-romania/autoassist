@@ -88,6 +88,53 @@
     await aaAdmLoad();
     msg.textContent = on ? '✅ '+em+' este acum Partener. '+(mailOk?'Email de confirmare trimis automat (îl vezi în „Emailuri trimise”).':'⚠️ Contul e activ, dar emailul NU s-a trimis — anunță-l tu.') : 'Dezactivat: '+em;
   };
+  window.aaPartnerEdit = function(i){
+    var x=(window._aaPl||[])[i]; if(!x) return; var f=$('aa-pform'); if(!f) return;
+    var ST=[['activ','Activ'],['contactat','Contactat'],['raspuns','A răspuns'],['contract','Contract semnat'],['reclama','Reclamă la sediu'],['dezactivat','Dezactivat']];
+    var inp=function(id,l,v,ph){ return '<label style="font-size:12px;color:var(--t3)">'+l+'<input id="pf-'+id+'" class="fi" style="width:100%" value="'+esc(v||'')+'" placeholder="'+(ph||'')+'"></label>'; };
+    var d = x.expires_at ? new Date(x.expires_at).toISOString().slice(0,10) : '';
+    f.innerHTML='<div style="border:1px solid var(--gold);border-radius:10px;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">'+
+      '<div style="grid-column:1/-1;font-weight:700">'+esc(x.email)+'</div>'+
+      inp('firma','Nume parc / firmă',x.firma)+inp('oras','Oraș',x.oras)+inp('tiktok','TikTok / site',x.tiktok,'@cont')+inp('contact','Telefon / persoană contact',x.contact)+
+      '<label style="font-size:12px;color:var(--t3)">Status<select id="pf-status" class="fi" style="width:100%">'+ST.map(function(s){return '<option value="'+s[0]+'"'+(x.status===s[0]?' selected':'')+'>'+s[1]+'</option>';}).join('')+'</select></label>'+
+      '<label style="font-size:12px;color:var(--t3)">Expiră pe<input id="pf-exp" type="date" class="fi" style="width:100%" value="'+d+'"></label>'+
+      '<label style="font-size:12px;color:var(--t3);grid-column:1/-1">Notițe<textarea id="pf-note" class="fi" style="width:100%" rows="2">'+esc(x.note||'')+'</textarea></label>'+
+      '<div style="grid-column:1/-1"><button class="btn btn-gold btn-sm" onclick="aaPartnerSave(\''+esc(x.email)+'\')">Salvează</button> <button class="btn btn-sm" onclick="document.getElementById(\'aa-pform\').innerHTML=\'\'">Anulează</button></div></div>';
+    f.scrollIntoView({behavior:'smooth',block:'start'});
+  };
+  window.aaPartnerSave = async function(em){
+    var g=function(k){ var e=$('pf-'+k); return e?e.value:''; }, msg=$('adm-msg');
+    var r=await supabaseClient.rpc('admin_partner_save',{p_email:em,p_firma:g('firma'),p_oras:g('oras'),p_tiktok:g('tiktok'),p_contact:g('contact'),p_status:g('status'),p_note:g('note'),p_expires:g('exp')||null});
+    if(r.error||!r.data||!r.data.ok){ msg.textContent='Eroare la salvare: '+((r.error&&r.error.message)||'necunoscută'); return; }
+    await aaAdmLoad(); $('adm-msg').textContent='✅ Salvat: '+em;
+  };
+  window.aaPartnerAds = async function(em){
+    var old=document.getElementById('aa-pads'); if(old) old.remove();
+    var ov=document.createElement('div'); ov.id='aa-pads';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto';
+    ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+    ov.innerHTML='<div style="background:var(--s1,#14161c);border:1px solid var(--b2);border-radius:14px;max-width:640px;width:100%;padding:16px"><div style="padding:20px;text-align:center;color:var(--t3)">Se încarcă…</div></div>';
+    document.body.appendChild(ov);
+    var box=ov.firstChild;
+    var r=await supabaseClient.rpc('admin_partner_listings',{p_email:em});
+    if(r.error){ box.innerHTML='<div style="color:var(--red);padding:12px">Eroare: '+esc(r.error.message)+'</div><button class="btn btn-sm" onclick="document.getElementById(\'aa-pads\').remove()">Închide</button>'; return; }
+    var rows=r.data||[], ex=rows.filter(function(a){return a.expired;}), ac=rows.filter(function(a){return !a.expired;});
+    var t=function(a){ return esc(((a.brand||'')+' '+(a.model||'')).trim()||'Anunț')+' '+(a.year?esc(a.year):'')+(a.pret?' · '+Number(a.pret).toLocaleString('ro-RO')+' €':'')+(a.plate?'<div style="font-size:11px;color:var(--t3)">'+esc(a.plate)+'</div>':''); };
+    var h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Anunțurile lui '+esc(em)+'</b><button class="btn btn-sm" onclick="document.getElementById(\'aa-pads\').remove()">✕</button></div>';
+    h+='<div style="font-size:12px;font-weight:700;color:var(--red);margin:6px 0">Expirate ('+ex.length+')</div>';
+    if(ex.length>1) h+='<div style="margin-bottom:8px"><button class="btn btn-gold btn-sm" onclick="aaPartnerReact(\''+ex.map(function(a){return a.id;}).join(',')+'\',\''+esc(em)+'\')">Activează toate ('+ex.length+')</button></div>';
+    h+= ex.length ? ex.map(function(a){ return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--b2)"><div>'+t(a)+'<div style="font-size:11px;color:var(--t3)">'+(a.expires_at?'expirat '+fmtD(a.expires_at):'în așteptare')+'</div></div><button class="btn btn-gold btn-sm" onclick="aaPartnerReact(\''+a.id+'\',\''+esc(em)+'\')">Activează</button></div>'; }).join('') : '<div style="color:var(--t3);font-size:13px;padding:4px 0">Niciun anunț expirat.</div>';
+    h+='<div style="font-size:12px;font-weight:700;color:#4ade80;margin:14px 0 6px">Active ('+ac.length+')</div>';
+    h+= ac.length ? ac.map(function(a){ var d=a.days_left; return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--b2)"><div>'+t(a)+'</div><div style="font-weight:700;white-space:nowrap;color:'+(d!==null&&d<=14?'#f0b429':'var(--t1)')+'">'+(d===null?'—':d+' zile')+'</div></div>'; }).join('') : '<div style="color:var(--t3);font-size:13px;padding:4px 0">Niciun anunț activ.</div>';
+    box.innerHTML=h;
+  };
+  window.aaPartnerReact = async function(ids,em){
+    var list=String(ids).split(','), bad=0;
+    for(var i=0;i<list.length;i++){ var r=await supabaseClient.rpc('admin_reactivate_listing',{p_id:list[i]}); if(r.error||!r.data||!r.data.ok) bad++; }
+    try{ await aaAdmLoad(); }catch(e){}
+    await aaPartnerAds(em);
+    var m=$('adm-msg'); if(m) m.textContent = bad ? '⚠️ '+bad+' anunțuri nu s-au putut activa.' : '✅ Activat pentru încă 90 de zile.';
+  };
   window.aaPartnerOff = async function(em){
     if(!confirm('Dezactivezi contul Partener pentru '+em+'?')) return;
     var q=$('adm-q'); if(q) q.value=em; await aaPartnerSet(false);
@@ -119,12 +166,18 @@
         if(rp.error) throw rp.error;
         var pl=rp.data||[];
         msg.textContent = 'Scrie emailul din câmpul de sus și apasă „Activează Partener” (contul trebuie creat deja de partener, gratuit). '+pl.length+' parteneri activi.';
-        var hp='<div style="padding:4px 0 12px"><button class="btn btn-gold btn-sm" onclick="aaPartnerSet(true)">✅ Activează Partener</button></div>';
-        if(!pl.length){ out.innerHTML=hp+'<div style="padding:8px 0;color:var(--t3)">Niciun partener activ încă.</div>'; return; }
-        hp+='<table class="tbl"><thead><tr><th>Nr. client</th><th>Nume</th><th>Email</th><th>Cont creat</th><th></th></tr></thead><tbody>';
-        pl.forEach(function(x){
-          hp+='<tr><td style="font-family:\'JetBrains Mono\';color:var(--gold)">'+esc(x.customer_code||'—')+'</td><td>'+esc(x.full_name||'—')+'</td><td>'+esc(x.email)+'</td><td>'+fmtD(x.since)+'</td>'+
-             '<td><button class="btn btn-sm" style="color:var(--red)" onclick="aaPartnerOff(\''+esc(x.email)+'\')">Dezactivează</button></td></tr>';
+        window._aaPl = pl;
+        var hp='<div style="padding:4px 0 12px"><button class="btn btn-gold btn-sm" onclick="aaPartnerSet(true)">✅ Activează Partener</button></div><div id="aa-pform"></div>';
+        if(!pl.length){ out.innerHTML=hp+'<div style="padding:8px 0;color:var(--t3)">Niciun partener încă.</div>'; return; }
+        var ST={activ:'🟢 Activ',contactat:'📨 Contactat',raspuns:'💬 A răspuns',contract:'📄 Contract semnat',reclama:'🪧 Reclamă la sediu',dezactivat:'⚪ Dezactivat'};
+        var now=Date.now();
+        hp+='<table class="tbl"><thead><tr><th>Parc / Nume</th><th>Oraș</th><th>Email</th><th>Status</th><th>Activat</th><th>Expiră</th><th>Anunțuri</th><th></th></tr></thead><tbody>';
+        pl.forEach(function(x,i){
+          var exp = x.expires_at ? new Date(x.expires_at).getTime() : 0, left = exp ? Math.ceil((exp-now)/86400000) : null;
+          var ex = !exp ? '—' : (left<0 ? '<span style="color:var(--red);font-weight:700">expirat ('+fmtD(x.expires_at)+')</span>' : (left<=30 ? '<span style="color:#f0b429;font-weight:700">'+fmtD(x.expires_at)+' ('+left+' zile)</span>' : fmtD(x.expires_at)));
+          hp+='<tr><td><b>'+esc(x.firma||x.full_name||'—')+'</b>'+(x.tiktok?'<div style="font-size:11px;color:var(--t3)">'+esc(x.tiktok)+'</div>':'')+(x.note?'<div style="font-size:11px;color:var(--t3)">'+esc(x.note)+'</div>':'')+'</td><td>'+esc(x.oras||'—')+'</td><td>'+esc(x.email)+'<div style="font-size:11px;color:var(--t3)">'+esc(x.contact||'')+'</div></td>'+
+             '<td>'+(x.is_partner?'':'<span style="color:var(--t3)">(cont fără Partener) </span>')+esc(ST[x.status]||x.status||'—')+'</td><td>'+fmtD(x.activated_at)+'</td><td>'+ex+'</td><td style="text-align:center">'+(x.listings_active||0)+'</td>'+
+             '<td style="white-space:nowrap"><button class="btn btn-gold btn-sm" onclick="aaPartnerAds(\''+esc(x.email)+'\')">📋 Anunțuri</button> <button class="btn btn-sm" onclick="aaPartnerEdit('+i+')">Editează</button> '+(x.is_partner?'<button class="btn btn-sm" style="color:var(--red)" onclick="aaPartnerOff(\''+esc(x.email)+'\')">Dezactivează</button>':'')+'</td></tr>';
         });
         out.innerHTML=hp+'</tbody></table>';
       } else if(tab==='feedback'){
