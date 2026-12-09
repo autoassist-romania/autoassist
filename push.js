@@ -52,7 +52,7 @@
       var err = await saveSub(sub);
       if(err){ console.error('push_subscriptions:', err); setStatus('⚠️ <span style="color:var(--red)">Nu am putut salva abonarea. Încearcă din nou.</span>'); return; }
       setStatus('✅ <span style="color:var(--green)">Notificările push sunt active pe acest dispozitiv.</span> Vei fi alertat când documentele expiră.');
-      try{ await reg.showNotification('AutoAssist', { body:'Notificările sunt activate. Te anunțăm înainte să expire RCA, ITP sau rovinieta.', icon:'/icon-192.png', badge:'/icon-32.png', tag:'aa-welcome' }); }catch(e){}
+      try{ await reg.showNotification('AutoAssist', { body:'Notificările sunt activate. Te anunțăm înainte să expire RCA, ITP sau rovinieta.', icon:'/icon-192.png', badge:'/badge-96.png', tag:'aa-welcome' }); }catch(e){}
       await aaPushRefreshStatus();
     }catch(e){
       console.error('aaPushEnable', e);

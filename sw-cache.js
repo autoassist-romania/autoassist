@@ -8,7 +8,7 @@
 // Nu interceptează request-uri către alte origini (Supabase, API-uri externe) — doar fișierele
 // proprii, same-origin, ca să nu strice autentificarea sau datele live.
 
-const CACHE = 'autoassist-v33';
+const CACHE = 'autoassist-v34';
 const STATIC = [
   '/',
   '/style.css',
@@ -26,6 +26,7 @@ const STATIC = [
   '/push.js',
   '/manifest.json',
   '/icon-32.png',
+  '/badge-96.png',
   '/icon-192.png',
   '/icon-180.png',
 ];
@@ -72,7 +73,7 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
     icon: '/icon-192.png',
-    badge: '/icon-32.png',
+    badge: '/badge-96.png',
     tag: d.tag || 'aa-alert',
     renotify: true,
     data: { url: d.url || '/' },
