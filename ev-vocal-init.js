@@ -396,6 +396,7 @@ async function initAuth() {
       updateUserUI(session.user);
       await loadUserData(session.user.id);
       if(typeof vanzRenderTarif==='function') setTimeout(vanzRenderTarif, 300);
+      if(typeof referralSync==='function') setTimeout(referralSync, 3500);
       setTimeout(()=>{if(typeof showDevBar==='function')showDevBar();}, 500);
       _applySection((()=>{const s=aaStartSec();const v=['dashboard','garaj','documente','rca','rovinieta','agenti','vocal','asistenta','mentenanta','anvelope','detailing','ev','vanzare','carvertical','legal','setari','docpersonale','asigurari','servicii-stat','itp','costuri','verificare','peco','verif-nr','asistenta','premium','flota','piese'];return(s&&v.includes(s))?s:'dashboard';})());
       dismissOverlay();
@@ -438,6 +439,7 @@ async function initAuth() {
       updateUserUI(session.user);
       await loadUserData(session.user.id);
       if(typeof vanzRenderTarif==='function') setTimeout(vanzRenderTarif, 300);
+      if(typeof referralSync==='function') setTimeout(referralSync, 3500);
       closeM('login');
       closeM('signup');
       await loadAgentHistory(curAgent);
@@ -709,7 +711,7 @@ async function signupEmail() {
   try {
     const { data, error } = await supabaseClient.auth.signUp({
       email, password: pass,
-      options: { data: { full_name: name || email.split('@')[0] } }
+      options: { data: Object.assign({ full_name: name || email.split('@')[0] }, (function(){ try{ var r=localStorage.getItem('aa_ref'); return r?{ref:r}:{}; }catch(x){ return {}; } })()) }
     });
     if(error){
       if(err){ err.style.display='block'; err.textContent=/already registered|already been registered/i.test(error.message||'')?'⚠️ Există deja un cont cu acest email. Loghează-te sau apasă „Ai uitat parola?”.':error.message; }

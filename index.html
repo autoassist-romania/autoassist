@@ -2495,7 +2495,9 @@
       <div class="md-x" onclick="closeM('invite')">✕</div>
     </div>
     <p style="font-size:13px;color:var(--t2);margin-bottom:12px">Alege cum vrei să trimiți invitația. Mesajul e gata scris, îl poți modifica înainte să-l trimiți.</p>
-    <div class="fg"><textarea class="fi" id="invite-text" rows="4" style="resize:vertical"></textarea></div>
+    <div id="invite-status" style="background:rgba(0,232,154,0.08);border:1px solid rgba(0,232,154,0.3);border-radius:10px;padding:10px 12px;margin-bottom:12px"></div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:10px;line-height:1.5">🎁 <strong>Pentru fiecare prieten activ</strong> (cont confirmat + o mașină adăugată) primești tu și el <strong>1 anunț de vânzare gratuit</strong> (30 de zile). <strong>La 3 prieteni activi: 2 luni Premium gratuit</strong>, o singură dată.</div>
+    <div class="fg"><textarea class="fi" id="invite-text" rows="4" style="resize:vertical" oninput="this.dataset.edited='1'"></textarea></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
       <button class="btn btn-sm" onclick="inviteShare('wa')" style="background:#25d366;color:#000;font-weight:800">💬 WhatsApp</button>
       <button class="btn btn-sm" onclick="inviteShare('sms')" style="background:linear-gradient(135deg,#1fb6ff,#4f7dff);color:#fff;font-weight:800">✉️ SMS</button>

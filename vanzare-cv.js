@@ -705,7 +705,7 @@ async function vanzPublica(){
   document.getElementById('vanz-confirm-info').innerHTML=`
     <strong>${titlu}</strong><br>
     📍 ${judet} · 📞 ${tel}<br>
-    <span style="color:var(--gold)">${saved && saved.pay_kind==='gratis_premium' ? 'Anunț gratuit — beneficiu Premium (30 de zile)' : 'Anunț activ'}</span>`;
+    <span style="color:var(--gold)">${saved && saved.pay_kind==='gratis_premium' ? 'Anunț gratuit — beneficiu Premium (30 de zile)' : (saved && saved.pay_kind==='gratis_invitatie' ? 'Anunț gratuit — recompensă pentru invitații (30 de zile)' : 'Anunț activ')}</span>`;
 
   // Badge documente verificate
   const hasRCA = c.docs?.rca && new Date(c.docs.rca) > new Date();

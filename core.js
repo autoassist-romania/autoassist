@@ -1863,27 +1863,68 @@ function saveKey(){
 function comPiese(plate){ goTo('piese'); }
 
 // ═══ INVITĂ UN PRIETEN ═══
-var INVITE_URL='https://www.autoassist.ro/?utm_source=invite&utm_medium=share';
+// Cod de invitație: ?ref=COD în link se salvează local și se leagă de cont după autentificare (referral_sync, Supabase).
+try{ var _rf=(new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12); if(_rf) localStorage.setItem('aa_ref',_rf); }catch(e){}
+var INVITE_BASE='https://www.autoassist.ro/';
+var INVITE_URL=INVITE_BASE+'?utm_source=invite&utm_medium=share';
+function inviteUrlFor(code){ return code ? INVITE_BASE+'?ref='+encodeURIComponent(code)+'&utm_source=invite&utm_medium=share' : INVITE_BASE+'?utm_source=invite&utm_medium=share'; }
 function inviteDefaultText(){
   return 'Folosesc AutoAssist, aplicația pentru șoferi: îmi amintește când expiră RCA, ITP și rovinieta, are garaj virtual și asistent AI pentru mașină. E gratuită. Încearc-o: '+INVITE_URL;
 }
-function inviteOpen(){
+async function referralSync(){
+  try{
+    if(!window.supabaseClient || !currentUser) return null;
+    var stored=''; try{ stored=localStorage.getItem('aa_ref')||''; }catch(e){}
+    var before=window._refState||null;
+    var r=await supabaseClient.rpc('referral_sync',{p_code:stored||null});
+    if(r.error||!r.data) return null;
+    try{ localStorage.removeItem('aa_ref'); }catch(e){}
+    var st=r.data; window._refState=st;
+    var gained=before && ((st.credits>before.credits)||(st.tier_given&&!before.tier_given));
+    if(st.tier_given && !(before&&before.tier_given)){
+      try{ var s=await supabaseClient.auth.refreshSession(); if(s&&s.data&&s.data.user){ currentUser=s.data.user; if(typeof updateUserUI==='function') updateUserUI(currentUser); } }catch(e){}
+    }
+    if(gained && typeof showNotification==='function') showNotification('🎁 Recompensă de invitație','Ai primit un bonus pentru prietenii invitați. Detalii în „Invită un prieten”.');
+    return st;
+  }catch(e){ return null; }
+}
+function inviteRenderStatus(st){
+  var el=document.getElementById('invite-status'); if(!el) return;
+  if(!st){ el.innerHTML='<div style="font-size:12px;color:var(--t3)">Intră în cont ca să primești recompense pentru prietenii invitați.</div>'; return; }
+  var left=Math.max(0,3-(st.qualified||0));
+  el.innerHTML='<div style="font-size:12px;line-height:1.6">'
+   +'<div>👥 Prieteni activi: <strong>'+(st.qualified||0)+'</strong>'+(st.pending?' · în așteptare: '+st.pending:'')+'</div>'
+   +'<div>🏷️ Anunțuri gratuite disponibile: <strong>'+(st.credits||0)+'</strong></div>'
+   +(st.tier_given?'<div style="color:var(--green)">✅ Ai primit bonusul de 2 luni Premium</div>':'<div>👑 Încă <strong>'+left+'</strong> prieteni activi până la 2 luni Premium gratuit</div>')
+   +'</div>';
+}
+async function inviteOpen(){
+  window._inviteUrl=INVITE_URL;
   var t=document.getElementById('invite-text'); if(t) t.value=inviteDefaultText();
   var nb=document.getElementById('invite-native-btn'); if(nb) nb.style.display=navigator.share?'block':'none';
   var m=document.getElementById('invite-msg'); if(m) m.textContent='';
+  inviteRenderStatus(null);
   openM('invite');
+  var st=await referralSync();
+  if(st && st.code){
+    window._inviteUrl=inviteUrlFor(st.code);
+    if(t && !t.dataset.edited) t.value=inviteDefaultText().replace(INVITE_URL,window._inviteUrl);
+  }
+  inviteRenderStatus(st);
 }
 function inviteShare(kind){
-  var t=document.getElementById('invite-text'); var txt=(t&&t.value.trim())||inviteDefaultText();
-  if(txt.indexOf('autoassist.ro')<0) txt+=' '+INVITE_URL;
+  var url=window._inviteUrl||INVITE_URL;
+  var t=document.getElementById('invite-text'); var txt=(t&&t.value.trim())||inviteDefaultText().replace(INVITE_URL,url);
+  if(txt.indexOf('autoassist.ro')<0) txt+=' '+url;
   var enc=encodeURIComponent(txt), msg=document.getElementById('invite-msg');
   var say=function(x){ if(msg) msg.textContent=x; };
+  var plain=txt.replace(url,'').trim();
   if(kind==='wa') window.open('https://wa.me/?text='+enc,'_blank','noopener');
   else if(kind==='sms') window.location.href='sms:?&body='+enc;
   else if(kind==='mail') window.location.href='mailto:?subject='+encodeURIComponent('Încearcă AutoAssist, aplicația pentru șoferi')+'&body='+enc;
-  else if(kind==='tg') window.open('https://t.me/share/url?url='+encodeURIComponent(INVITE_URL)+'&text='+encodeURIComponent(txt.replace(INVITE_URL,'').trim()),'_blank','noopener');
-  else if(kind==='fb') window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(INVITE_URL)+'&quote='+encodeURIComponent(txt.replace(INVITE_URL,'').trim()),'_blank','noopener');
-  else if(kind==='native'&&navigator.share) navigator.share({title:'AutoAssist',text:txt.replace(INVITE_URL,'').trim(),url:INVITE_URL}).catch(function(){});
+  else if(kind==='tg') window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(plain),'_blank','noopener');
+  else if(kind==='fb') window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url)+'&quote='+encodeURIComponent(plain),'_blank','noopener');
+  else if(kind==='native'&&navigator.share) navigator.share({title:'AutoAssist',text:plain,url:url}).catch(function(){});
   else if(kind==='copy'){
     var done=function(){ say('Link copiat ✓'); };
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){ if(t){t.select();document.execCommand('copy');done();} });
