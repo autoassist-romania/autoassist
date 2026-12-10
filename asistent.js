@@ -481,10 +481,12 @@ function showAnuntModal(a, opts) {
   const html = `
     <div id="mo-anunt" style="position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9999;overflow-y:auto;padding:20px 16px" onclick="if(event.target===this)document.getElementById('mo-anunt').remove()">
       <div style="background:var(--s1);border:1px solid var(--b2);border-radius:20px;max-width:680px;margin:0 auto;position:relative" onclick="event.stopPropagation()">
+        ${(a.id&&a.status==='activ'&&!opts.owner)?`<div style="position:absolute;top:12px;right:54px;z-index:1">${favHeartHtml(a.id,34)}</div>`:''}
         <button onclick="document.getElementById('mo-anunt').remove()" style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.5);border:none;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;z-index:1">×</button>
         ${opts.owner?`<div style="padding:14px 16px;background:linear-gradient(135deg,rgba(79,125,255,0.18),rgba(124,92,252,0.1));border-radius:20px 20px 0 0;border-bottom:1px solid var(--b2)">
           <div style="font-size:13px;font-weight:800;margin-bottom:2px">👁️ Previzualizare — așa văd cumpărătorii anunțul tău</div>
           <div style="font-size:11px;color:var(--t3);margin-bottom:10px">${a.status==='activ'?'Anunț activ'+(a.expires_at?' · expiră '+new Date(a.expires_at).toLocaleDateString('ro-RO'):'')+(typeof aaCountdown==='function'?'<div style="margin-top:6px">'+aaCountdown(a)+'</div>':''):(a.status==='in_asteptare'?'În așteptarea plății':String(a.status||''))}</div>
+          <div class="ad-stats" data-id="${a.id}" style="margin-bottom:10px"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button onclick="anuntOwnerAct('edit')" style="flex:1;min-width:110px;padding:9px;background:rgba(79,125,255,0.2);color:var(--accent);border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">✏️ Modifică</button>
             <button onclick="anuntOwnerAct('delete')" style="flex:1;min-width:110px;padding:9px;background:rgba(255,59,59,0.12);color:#ff3b3b;border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">🗑️ Șterge</button>
@@ -580,6 +582,7 @@ function showAnuntModal(a, opts) {
     </div>`;
 
   document.body.insertAdjacentHTML('beforeend', html);
+  if(opts.owner) adFillStats(); else adTrack('view');
   if(hasLL && typeof aaLoadLeaflet==='function'){
     aaLoadLeaflet().then(L=>{
       const el=document.getElementById('anunt-map'); if(!el) return;
@@ -597,12 +600,14 @@ function anuntShowTel(){
   const a=window._anuntCur; if(!a||!a.tel) return;
   const b=document.getElementById('anunt-tel-btn'); if(!b) return;
   const n=String(a.tel).replace(/[^0-9+]/g,'');
+  adTrack('phone');
   b.outerHTML='<a id="anunt-tel-btn" href="tel:'+n+'" style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--green);color:#000;font-weight:800;padding:10px;border-radius:12px;text-decoration:none;font-size:15px;line-height:1.2">📞 '+String(a.tel).replace(/[<>&"]/g,'')+'<span style="font-size:10px;font-weight:600;opacity:.7">apasă pentru a suna</span></a>';
 }
 function anuntMsg(kind){
   const a=window._anuntCur; if(!a||!a.tel) return;
   const n=String(a.tel).replace(/[^0-9]/g,'');
   const nume=(a.brand||'')+' '+(a.model||'')+' '+(a.year||'');
+  adTrack(kind==='wa'?'wa':'sms');
   if(kind==='wa'){
     const intl=n.startsWith('0')?'4'+n:n;
     window.open('https://wa.me/'+intl+'?text='+encodeURIComponent('Bună ziua! Sunt interesat de anunțul cu '+nume+' - '+a.pret+' EUR. Văzut pe AutoAssist.ro'),'_blank','noopener');
@@ -703,4 +708,87 @@ function showArchivedConv(agent, idx) {
       }).join('');
     msgs.scrollTop = msgs.scrollHeight;
   }, 300);
+}
+
+// ═══ FAVORITE + STATISTICI ANUNȚURI ═══
+window._favIds = window._favIds || new Set();
+function favToast(msg){
+  let t=document.getElementById('fav-toast'); if(t) t.remove();
+  t=document.createElement('div'); t.id='fav-toast';
+  t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#111a;backdrop-filter:blur(8px);background:rgba(20,24,40,.95);color:#fff;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;z-index:100000;border:1px solid rgba(255,255,255,.15)';
+  t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200);
+}
+async function favLoadIds(){
+  if(typeof supabaseClient==='undefined' || !supabaseClient || typeof currentUser==='undefined' || !currentUser) return;
+  try{ const {data}=await supabaseClient.rpc('listing_fav_ids'); window._favIds=new Set((data||[]).map(String)); }catch(e){}
+  favRefreshHearts();
+}
+function favHeartHtml(id,size){
+  const on=window._favIds.has(String(id));
+  return `<button class="fav-heart" data-id="${id}" onclick="event.stopPropagation();favToggle('${id}')" title="${on?'Scoate din favorite':'Salvează la favorite'}" style="background:rgba(0,0,0,.55);border:none;color:${on?'#ff4d6d':'#fff'};width:${size||36}px;height:${size||36}px;border-radius:50%;cursor:pointer;font-size:${Math.round((size||36)*0.52)}px;line-height:1;display:flex;align-items:center;justify-content:center">${on?'❤️':'🤍'}</button>`;
+}
+function favRefreshHearts(){
+  document.querySelectorAll('.fav-heart').forEach(b=>{
+    const on=window._favIds.has(String(b.dataset.id));
+    b.textContent=on?'❤️':'🤍'; b.style.color=on?'#ff4d6d':'#fff';
+    b.title=on?'Scoate din favorite':'Salvează la favorite';
+  });
+}
+async function favToggle(id){
+  if(typeof currentUser==='undefined' || !currentUser){ favToast('Autentifică-te ca să salvezi la favorite'); try{ openM('mo-login'); }catch(e){} return; }
+  const sid=String(id), was=window._favIds.has(sid);
+  if(was) window._favIds.delete(sid); else window._favIds.add(sid);
+  favRefreshHearts();
+  try{
+    const {data,error}=await supabaseClient.rpc('listing_fav_toggle',{p_id:id});
+    if(error) throw error;
+    if(data) window._favIds.add(sid); else window._favIds.delete(sid);
+    favRefreshHearts();
+    favToast(data?'❤️ Salvat la favorite':'Scos din favorite');
+    if(document.getElementById('sec-favorite')?.classList.contains('active') && !data) favLoadPage();
+  }catch(e){
+    if(was) window._favIds.add(sid); else window._favIds.delete(sid);
+    favRefreshHearts(); favToast('Nu am putut salva. Încearcă din nou.');
+  }
+}
+function adTrack(kind){
+  const a=window._anuntCur; if(!a||!a.id||typeof currentUser==='undefined'||!currentUser||!supabaseClient) return;
+  if(String(a.user_id)===String(currentUser.id)) return;
+  try{ supabaseClient.rpc('listing_track',{p_id:a.id,p_kind:kind}).then(()=>{},()=>{}); }catch(e){}
+}
+async function favLoadPage(){
+  const el=document.getElementById('fav-lista'); if(!el) return;
+  if(typeof currentUser==='undefined' || !currentUser){ el.innerHTML='<div style="text-align:center;padding:30px;color:var(--t3)">Autentifică-te ca să vezi favoritele tale.</div>'; return; }
+  el.innerHTML='<div style="text-align:center;padding:30px;color:var(--t3)">Se încarcă...</div>';
+  let rows=[];
+  try{ const {data,error}=await supabaseClient.rpc('my_favorites'); if(error) throw error; rows=data||[]; }catch(e){ el.innerHTML='<div style="text-align:center;padding:30px;color:var(--t3)">Nu am putut încărca favoritele.</div>'; return; }
+  window._favRows=rows; window._favIds=new Set(rows.map(r=>String(r.id)));
+  if(!rows.length){ el.innerHTML='<div style="text-align:center;padding:40px;color:var(--t3)"><div style="font-size:42px;margin-bottom:10px">🤍</div><div style="font-size:14px;font-weight:700">Nu ai nicio mașină la favorite</div><div style="font-size:12px;margin-top:6px">Apasă inimioara de pe un anunț ca să-l salvezi aici.</div><button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="goTo(\'piata\')">🏪 Vezi Piața Auto</button></div>'; return; }
+  el.innerHTML=rows.map((a,i)=>{
+    const foto=(a.fotos&&a.fotos[0])||a.foto||'';
+    const t=((a.brand||'')+' '+(a.model||'')+' '+(a.year||'')).trim().replace(/[<>&"]/g,'');
+    const sub=[a.km?Number(a.km).toLocaleString('ro-RO')+' km':'',a.combustibil,a.cutie_viteze,[a.localitate,a.judet].filter(Boolean).join(', ')].filter(Boolean).join(' · ').replace(/[<>&"]/g,'');
+    return `<div onclick="showAnuntModal(window._favRows[${i}])" style="display:flex;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;overflow:hidden;cursor:pointer;margin-bottom:10px">
+      <div style="width:130px;min-height:100px;flex-shrink:0;background:rgba(79,125,255,0.1);position:relative;display:flex;align-items:center;justify-content:center">${foto?`<img src="${foto}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:'<span style="font-size:40px">🚗</span>'}</div>
+      <div style="flex:1;min-width:0;padding:10px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:4px">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="font-size:15px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t}</div>${favHeartHtml(a.id,34)}</div>
+        <div style="font-size:11px;color:var(--t3)">${sub}</div>
+        <div style="font-size:17px;font-weight:900;color:var(--gold)">${Number(a.pret).toLocaleString('ro-RO')} €</div>
+      </div></div>`;
+  }).join('');
+}
+// statistici pentru proprietar: umple elementele .ad-stats[data-id]
+async function adLoadStats(ids){
+  if(!ids||!ids.length||typeof supabaseClient==='undefined'||!supabaseClient) return {};
+  try{ const {data}=await supabaseClient.rpc('listing_stats',{p_ids:ids}); return data||{}; }catch(e){ return {}; }
+}
+function adStatsHtml(s){
+  s=s||{views:0,views7:0,phone:0,sms:0,wa:0,favs:0};
+  const c=(ic,n,l)=>`<div style="flex:1;min-width:70px;text-align:center;background:rgba(255,255,255,0.05);border-radius:8px;padding:6px 4px"><div style="font-size:15px;font-weight:900">${ic} ${n}</div><div style="font-size:9px;color:var(--t3);font-weight:600">${l}</div></div>`;
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap">${c('👁️',s.views,'vizualizări')}${c('❤️',s.favs,'la favorite')}${c('📞',s.phone,'număr afișat')}${c('💬',(+s.sms||0)+(+s.wa||0),'mesaje')}</div><div style="font-size:10px;color:var(--t3);margin-top:4px;text-align:center">Ultimele 7 zile: ${s.views7} vizualizări</div>`;
+}
+async function adFillStats(){
+  const els=[...document.querySelectorAll('.ad-stats[data-id]')]; if(!els.length) return;
+  const st=await adLoadStats(els.map(e=>e.dataset.id));
+  els.forEach(e=>{ e.innerHTML=adStatsHtml(st[e.dataset.id]); });
 }

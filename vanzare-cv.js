@@ -832,6 +832,7 @@ async function vanzLoadLista(){
       <div style="font-size:12px;color:var(--t2)">${a.plate||''} · ${a.km?Number(a.km).toLocaleString()+' km':''}</div>
       <div style="font-size:13px;font-weight:800;color:var(--gold);margin-top:4px">${a.pret} EUR</div>
       <div style="font-size:11px;color:var(--t3);margin-top:2px">📍 ${a.judet||'România'} · ${a.data||''}${a.status==='activ'&&a.expires_at?` · expiră ${new Date(a.expires_at).toLocaleDateString('ro-RO')}`:''}</div><div style="margin-top:5px">${aaCountdown(a)}${a.status==='activ'&&(a.pachet==='plus'||a.pachet==='pro')?` · 🔄 reactualizat de ${a.bump_count||0}×`:''}</div>
+      ${a.status==='activ'?`<div class="ad-stats" data-id="${a.id}" style="margin-top:8px"></div>`:''}
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
         ${a.status==='expirat' ? `<button onclick="vanzReinnoieste('${a.id}')" style="flex:1 1 100%;font-size:12px;font-weight:800;padding:8px;background:rgba(0,232,154,0.15);color:var(--green);border:none;border-radius:8px;cursor:pointer">🔄 Reînnoiește anunțul</button>` : ''}
         ${a.status==='in_asteptare' ? `<button onclick="vanzPlateste('${a.id}')" style="flex:1 1 100%;font-size:12px;font-weight:800;padding:8px;background:rgba(255,200,60,0.15);color:var(--gold);border:none;border-radius:8px;cursor:pointer">💳 Plătește și publică</button>` : ''}
@@ -841,6 +842,7 @@ async function vanzLoadLista(){
         <button onclick="vanzSterge('${a.id}')" style="flex:1;font-size:11px;font-weight:700;padding:6px;background:rgba(255,59,59,0.1);color:#ff3b3b;border:none;border-radius:6px;cursor:pointer">🗑️ Șterge</button>
       </div>
     </div>`).join('');
+  if(typeof adFillStats==='function') adFillStats();
 }
 
 function vanzPlateste(id){
@@ -1066,6 +1068,7 @@ async function piataLoad(reset){
     return `<div class="piata-row" onclick="showAnuntModal(window._piataRezultate[${idx}])" style="display:flex;gap:0;background:rgba(255,255,255,0.04);border:1px solid ${a.promo_active?'rgba(245,197,66,0.55)':'rgba(255,255,255,0.08)'};border-radius:12px;overflow:hidden;cursor:pointer;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,0.07)'" onmouseout="this.style.background='rgba(255,255,255,0.04)'">
       <div class="piata-row-img" style="width:210px;min-height:150px;flex-shrink:0;background:linear-gradient(135deg,rgba(79,125,255,0.12),rgba(200,150,12,0.08));display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
         ${foto?`<img src="${foto}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:`<div style="font-size:54px">${emoji}</div>`}
+        ${(a.id&&!esteAlMeu&&typeof favHeartHtml==='function')?`<div style="position:absolute;top:8px;right:8px;z-index:2">${favHeartHtml(a.id,34)}</div>`:''}
         ${nFoto>1?`<div style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.7);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px">📷 ${nFoto}</div>`:''}
       </div>
       <div style="flex:1;min-width:0;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:6px">
@@ -1090,6 +1093,7 @@ async function piataLoad(reset){
   if(countEl && totalCount !== null) countEl.textContent = `${window._piataRezultate.length} din ${totalCount} anunțuri`;
   if(moreBtn) moreBtn.style.display = (totalCount !== null && window._piataRezultate.length < totalCount) ? 'inline-block' : 'none';
 
+  if(typeof favLoadIds==='function' && !window._favLoaded){ window._favLoaded=true; favLoadIds(); }
   piataPopulateBrands();
   if(document.getElementById('piata-f-model')?.options.length <= 1) piataPopulateModels();
 }

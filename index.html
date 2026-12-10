@@ -235,6 +235,7 @@
     <div class="ns">Vânzare &amp; Verificări</div>
     <div class="ni" onclick="goTo('vanzare')"><span class="ni-i">💰</span>Vânzare mașini</div>
     <div class="ni" onclick="goTo('piata')"><span class="ni-i">🏪</span>Piața Auto</div>
+    <div class="ni" onclick="goTo('favorite')"><span class="ni-i">❤️</span>Favorite</div>
     <div class="ni" onclick="goTo('verificare')" style="color:var(--cv)"><span class="ni-i">🚘</span>carVertical / Verificare SH</div>
     <div class="ni" onclick="goTo('verif-nr');renderVerifRecent()"><span class="ni-i">🔍</span>Verificare Nr. Înmatr.</div>
     <div class="ns">Pe drum &amp; Servicii</div>
@@ -311,6 +312,7 @@
       </div>
       <div class="mitem" onclick="goTo('itp');closeMD()"><div class="mi-i">🔬</div><div class="mi-l">ITP & Service</div></div>
       <div class="mitem" onclick="goTo('vanzare');closeMD()"><div class="mi-i">💰</div><div class="mi-l">Vânzare</div></div>
+      <div class="mitem" onclick="goTo('favorite');closeMD()"><div class="mi-i">❤️</div><div class="mi-l">Favorite</div></div>
       <div class="mitem" onclick="goTo('asistenta');closeMD()"><div class="mi-i">🆘</div><div class="mi-l">Asistență</div></div>
       <div class="mitem" onclick="goTo('servicii-stat');closeMD()"><div class="mi-i">🏛️</div><div class="mi-l">Servicii Stat</div></div>
       <div class="mitem" onclick="goTo('premium');closeMD()" style="border-color:rgba(240,180,41,0.3)"><div class="mi-i">👑</div><div class="mi-l" style="color:var(--gold)">Premium</div></div>
@@ -1058,6 +1060,12 @@
 </section>
 
 <!-- VERIFICARE NUMAR INMATRICULARE -->
+<section class="sec" id="sec-favorite">
+  <button class="back-btn" onclick="goTo('piata')">← Înapoi</button>
+  <div class="topbar"><div><div class="pt">❤️ Favorite</div><div class="ps">Mașinile salvate de tine din Piața Auto</div></div></div>
+  <div id="fav-lista"></div>
+</section>
+
 <section class="sec" id="sec-verif-nr">
   <button class="back-btn" onclick="goBack()">← Înapoi</button>
   <div class="topbar"><div><div class="pt">🔍 Verificare Număr Înmatriculare</div><div class="ps">Verifică RCA, Rovinietă și ITP după numărul de înmatriculare</div></div></div>
