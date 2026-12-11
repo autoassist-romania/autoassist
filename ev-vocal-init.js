@@ -79,7 +79,7 @@ function toggleMic() {
   }
 
   if(micActive) {
-    if(window._micRec) window._micRec.stop();
+    if(window._micRec){ window._micRec._cancel = true; try{ clearTimeout(window._micRec._timer); }catch(e){} try{ window._micRec.abort(); }catch(e){ try{ window._micRec.stop(); }catch(_){} } }
     micActive = false;
     btn.style.background = 'linear-gradient(135deg,var(--accent),var(--accent2))';
     btn.style.boxShadow = '0 8px 32px rgba(79,125,255,0.4)';
@@ -110,6 +110,9 @@ function toggleMic() {
   let _consumed = 0; // rezultatele deja trimise nu se mai adaugă la întrebarea următoare
 
   rec.onresult = function(e) {
+    if(rec._cancel || !micActive) return;
+    // ignoră ce aude în timp ce asistentul vorbește (ecoul propriei voci)
+    if((typeof _ttsActive!=='undefined' && _ttsActive) || (window.speechSynthesis && window.speechSynthesis.speaking)) return;
     let transcript = '', lastFinal = true;
     for(let i=_consumed;i<e.results.length;i++){
       transcript += (transcript?' ':'') + e.results[i][0].transcript;
@@ -120,18 +123,20 @@ function toggleMic() {
     _lastTranscript = transcript;
     sub.textContent = 'Ai spus: "' + transcript + '"';
 
-    // Stop TTS când userul vorbește
-    if(window.speechSynthesis) window.speechSynthesis.cancel();
-    if(typeof stopVoice==='function') stopVoice();
-
     // trimite repede: 0,4 s după rezultat final, 1 s după ultimul cuvânt provizoriu
     clearTimeout(_voiceTimer);
-    _voiceTimer = setTimeout(() => {
-      if(_lastTranscript) {
-        const q = _lastTranscript; _lastTranscript = '';
-        _consumed = e.results.length;
-        askVoice(q);
-      }
+    _voiceTimer = rec._timer = setTimeout(() => {
+      if(rec._cancel || !micActive) return;
+      const q = _lastTranscript.trim(); _lastTranscript = '';
+      if(q.length < 3) return;
+      // un singur rând de întrebare: opresc microfonul cât răspunde, ca să nu se audă pe el însuși
+      rec._cancel = true; micActive = false;
+      try{ rec.abort(); }catch(_){ try{ rec.stop(); }catch(__){} }
+      btn.style.background = 'linear-gradient(135deg,var(--accent),var(--accent2))';
+      btn.style.boxShadow = '0 8px 32px rgba(79,125,255,0.4)';
+      btn.innerHTML = '<span style="font-size:48px">🎙️</span>';
+      label.textContent = 'Apasă pentru a vorbi';
+      askVoice(q);
     }, lastFinal ? 400 : 1100);
   };
 
@@ -146,7 +151,7 @@ function toggleMic() {
   };
 
   rec.onend = function() {
-    if(micActive) {
+    if(micActive && !rec._cancel) {
       micActive = false;
       btn.style.background = 'linear-gradient(135deg,var(--accent),var(--accent2))';
       btn.style.boxShadow = '0 8px 32px rgba(79,125,255,0.4)';
