@@ -650,12 +650,31 @@ function loadVoices() {
   refreshVoiceNames();
 }
 
+let _vnTimer=null;
 function saveVoiceName(g){
   const el=document.getElementById('voice-name-'+g); if(!el) return;
   const v=el.value.trim().slice(0,30); if(v) localStorage.setItem('voice-name-'+g,v); else localStorage.removeItem('voice-name-'+g);
   refreshVoiceNames();
+  // salvez și în cont, ca numele să rămână și după ce golești memoria browserului / pe alt telefon
+  clearTimeout(_vnTimer);
+  _vnTimer=setTimeout(async()=>{
+    try{
+      if(typeof supabaseClient!=='undefined' && supabaseClient && typeof currentUser!=='undefined' && currentUser){
+        await supabaseClient.auth.updateUser({data:{voice_name_female:localStorage.getItem('voice-name-female')||'',voice_name_male:localStorage.getItem('voice-name-male')||''}});
+        if(typeof aaToast==='function') aaToast('✅ Salvat','Numele asistentului a fost salvat');
+      }
+    }catch(e){}
+  },900);
+}
+function syncVoiceNamesFromAccount(){
+  try{
+    const md=(typeof currentUser!=='undefined'&&currentUser&&currentUser.user_metadata)||{};
+    ['female','male'].forEach(g=>{ const v=md['voice_name_'+g]; if(v && !localStorage.getItem('voice-name-'+g)) localStorage.setItem('voice-name-'+g,v); });
+  }catch(e){}
+  refreshVoiceNames();
 }
 function refreshVoiceNames(){
+  try{ const md=(typeof currentUser!=='undefined'&&currentUser&&currentUser.user_metadata)||{}; ['female','male'].forEach(g=>{ if(!localStorage.getItem('voice-name-'+g) && md['voice_name_'+g]) localStorage.setItem('voice-name-'+g, md['voice_name_'+g]); }); }catch(e){}
   const nF=localStorage.getItem('voice-name-female')||'Alina', nM=localStorage.getItem('voice-name-male')||'Emil';
   const fb=document.getElementById('voice-btn-female'), mb=document.getElementById('voice-btn-male');
   if(fb) fb.textContent='👩 '+nF+' (Femeie)'; if(mb) mb.textContent='👨 '+nM+' (Bărbat)';
@@ -1533,3 +1552,5 @@ function _docFriendlyFail(type,err){
   try{ console.warn('OCR doc eșuat ('+type+'):',err); }catch(e){}
   return '⚠️ <b>Nu s-au completat datele.</b><br>'+msg+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="docWizard(\''+type+'\',{scan:true})">📷 Refă pozele</button><button class="btn btn-ghost btn-sm" onclick="_docDiag(\''+type+'\',\'\')">✍️ Completez manual</button></div>';
 }
+
+document.addEventListener('DOMContentLoaded',()=>setTimeout(refreshVoiceNames,300));

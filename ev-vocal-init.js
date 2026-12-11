@@ -103,29 +103,36 @@ function toggleMic() {
   window._micRec = rec;
   rec.lang = 'ro-RO';
   rec.continuous = true;
-  rec.interimResults = false;
 
+  rec.interimResults = true;
   let _voiceTimer = null;
   let _lastTranscript = '';
+  let _consumed = 0; // rezultatele deja trimise nu se mai adaugă la întrebarea următoare
 
   rec.onresult = function(e) {
-    const transcript = Array.from(e.results)
-      .map(r => r[0].transcript).join(' ').trim();
+    let transcript = '', lastFinal = true;
+    for(let i=_consumed;i<e.results.length;i++){
+      transcript += (transcript?' ':'') + e.results[i][0].transcript;
+      lastFinal = e.results[i].isFinal;
+    }
+    transcript = transcript.trim();
+    if(!transcript) return;
     _lastTranscript = transcript;
     sub.textContent = 'Ai spus: "' + transcript + '"';
 
     // Stop TTS când userul vorbește
     if(window.speechSynthesis) window.speechSynthesis.cancel();
-    if(window._ttsAudio) { window._ttsAudio.pause(); window._ttsAudio.currentTime=0; }
+    if(typeof stopVoice==='function') stopVoice();
 
-    // Auto-send după 2.5 secunde de inactivitate
+    // trimite repede: 0,4 s după rezultat final, 1 s după ultimul cuvânt provizoriu
     clearTimeout(_voiceTimer);
     _voiceTimer = setTimeout(() => {
       if(_lastTranscript) {
-        askVoice(_lastTranscript);
-        _lastTranscript = '';
+        const q = _lastTranscript; _lastTranscript = '';
+        _consumed = e.results.length;
+        askVoice(q);
       }
-    }, 2500);
+    }, lastFinal ? 400 : 1100);
   };
 
   rec.onerror = function(e) {
@@ -233,13 +240,12 @@ async function askVoice(question) {
       _tq = ttsStreamStart(gender0, rate0, pitch0);
       let sbuf = '', firstOut = true;
       const flush = (final) => {
-        // trimit la voce propoziție cu propoziție, ca să înceapă să vorbească după prima
-        while(true){
-          const m = sbuf.match(firstOut ? /^[\s\S]{14,}?([.!?;:]|,(?=\s[\s\S]{12,}))(\s|$)/ : /^[\s\S]{18,}?[.!?](\s|$)/);
-          if(!m) break;
-          ttsStreamPush(_tq, m[0]); sbuf = sbuf.slice(m[0].length); firstOut = false;
+        // max 2 cereri de voce / răspuns: prima propoziție imediat, restul odată
+        if(firstOut){
+          const m = sbuf.match(/^[\s\S]{14,}?([.!?;:]|,(?=\s[\s\S]{12,}))(\s|$)/);
+          if(m){ ttsStreamPush(_tq, m[0]); sbuf = sbuf.slice(m[0].length); firstOut = false; }
         }
-        if(final && sbuf.trim()){ ttsStreamPush(_tq, sbuf); sbuf=''; }
+        if(final && sbuf.trim()){ ttsStreamPush(_tq, sbuf); sbuf=''; firstOut = false; }
       };
       reply = await aaChatStream({
         messages: voiceMessages, system: systemPrompt, mode: 'voice',
@@ -414,6 +420,7 @@ async function initAuth() {
       if(typeof vanzRenderTarif==='function') setTimeout(vanzRenderTarif, 300);
       if(typeof referralSync==='function') setTimeout(referralSync, 3500);
       if(typeof favLoadIds==='function') setTimeout(favLoadIds, 1500);
+      if(typeof syncVoiceNamesFromAccount==='function') setTimeout(syncVoiceNamesFromAccount, 1200);
       setTimeout(()=>{if(typeof showDevBar==='function')showDevBar();}, 500);
       _applySection((()=>{const s=aaStartSec();return(s&&s!=='landing'&&document.getElementById('sec-'+s))?s:'dashboard';})());
       dismissOverlay();
@@ -458,6 +465,7 @@ async function initAuth() {
       if(typeof vanzRenderTarif==='function') setTimeout(vanzRenderTarif, 300);
       if(typeof referralSync==='function') setTimeout(referralSync, 3500);
       if(typeof favLoadIds==='function') setTimeout(favLoadIds, 1500);
+      if(typeof syncVoiceNamesFromAccount==='function') setTimeout(syncVoiceNamesFromAccount, 1200);
       closeM('login');
       closeM('signup');
       await loadAgentHistory(curAgent);
