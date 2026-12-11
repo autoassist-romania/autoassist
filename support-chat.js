@@ -8,6 +8,13 @@ let scOpen = false;
 let scHistory = [];
 let scEscalated = false;
 let scLoading = false;
+// identificator pentru arhiva conversației (o conversație = o deschidere a aplicației)
+const scConvId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+
+async function scToken() {
+  try { return (await supabaseClient.auth.getSession()).data.session?.access_token || null; } catch (e) { return null; }
+}
 
 // Render markdown simplu: bold, liste numerotate, liste cu bullet, paragrafe
 function scMarkdown(text) {
@@ -114,7 +121,7 @@ async function scSend() {
     const res = await fetch(SC_EDGE, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': SC_ANON, 'Authorization': 'Bearer ' + SC_ANON },
-      body: JSON.stringify({ messages: scHistory.slice(-12), userEmail, userCars })
+      body: JSON.stringify({ messages: scHistory.slice(-12), userEmail, userCars, conversationId: scConvId, userToken: await scToken() })
     });
 
     const data = await res.json();
@@ -148,7 +155,7 @@ async function scEscalate() {
     await fetch(SC_EDGE, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': SC_ANON, 'Authorization': 'Bearer ' + SC_ANON },
-      body: JSON.stringify({ escalate: true, userEmail, conversation: convText })
+      body: JSON.stringify({ escalate: true, userEmail, conversation: convText, conversationId: scConvId, userToken: await scToken() })
     });
 
     scEscalated = true;

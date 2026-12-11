@@ -16,12 +16,14 @@
     var s = document.createElement('section'); s.className='sec'; s.id='sec-admin-clienti';
     s.innerHTML =
       '<button class="back-btn" onclick="goTo(\'dashboard\')">← Înapoi</button>'+
-      '<div class="topbar"><div><div class="pt">👥 Clienți & Emailuri</div><div class="ps">Număr client, căutare și dovada emailurilor trimise</div></div></div>'+
+      '<div class="topbar"><div><div class="pt">👥 Clienți & Emailuri</div><div class="ps">Clienți, emailuri, conversații și feedback</div></div></div>'+
       '<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">'+
         '<button class="btn btn-primary btn-sm" id="adm-tab-clienti" onclick="aaAdmTab(\'clienti\')">👥 Clienți</button>'+
         '<button class="btn btn-sm" id="adm-tab-emailuri" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'emailuri\')">✉️ Emailuri trimise</button>'+
         '<button class="btn btn-sm" id="adm-tab-feedback" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'feedback\')">⭐ Feedback vânzări</button>'+
         '<button class="btn btn-sm" id="adm-tab-parteneri" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'parteneri\')">🤝 Parteneri</button>'+
+        '<button class="btn btn-sm" id="adm-tab-appfb" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'appfb\')">📝 Feedback aplicație</button>'+
+        '<button class="btn btn-sm" id="adm-tab-conv" style="background:var(--s2);color:var(--t1)" onclick="aaAdmTab(\'conv\')">💬 Conversații</button>'+
       '</div>'+
       '<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:8px;flex-wrap:wrap">'+
         '<input class="fi" id="adm-q" style="flex:1;min-width:220px;margin:0" placeholder="Caută: AA-000123, email, telefon sau nume" onkeydown="if(event.key===\'Enter\')aaAdmLoad()">'+
@@ -63,11 +65,11 @@
 
   window.aaAdmTab = function(t){
     tab = t;
-    ['clienti','emailuri','feedback','parteneri'].forEach(function(k){
+    ['clienti','emailuri','feedback','parteneri','appfb','conv'].forEach(function(k){
       var b=$('adm-tab-'+k); if(!b) return;
       b.className = t===k ? 'btn btn-primary btn-sm' : 'btn btn-sm'; b.style.background = t===k ? '' : 'var(--s2)'; b.style.color = t===k ? '' : 'var(--t1)';
     });
-    var q=$('adm-q'); if(q) q.placeholder = t==='clienti' ? 'Caută: AA-000123, email, telefon sau nume' : (t==='parteneri' ? 'Email-ul contului creat de partener (ex: parc@gmail.com)' : t==='feedback' ? 'Filtrează: email, marcă, model sau cuvânt din comentariu' : 'Filtrează: email destinatar, subiect, tip sau AA-000123');
+    var q=$('adm-q'); if(q) q.value=''; if(q) q.placeholder = t==='appfb' ? 'Filtrează: email sau cuvânt din mesaj' : t==='conv' ? 'Caută în conversații: email, subiect sau cuvânt' : t==='clienti' ? 'Caută: AA-000123, email, telefon sau nume' : (t==='parteneri' ? 'Email-ul contului creat de partener (ex: parc@gmail.com)' : t==='feedback' ? 'Filtrează: email, marcă, model sau cuvânt din comentariu' : 'Filtrează: email destinatar, subiect, tip sau AA-000123');
     aaAdmLoad();
   };
 
@@ -180,6 +182,37 @@
              '<td style="white-space:nowrap"><button class="btn btn-gold btn-sm" onclick="aaPartnerAds(\''+esc(x.email)+'\')">📋 Anunțuri</button> <button class="btn btn-sm" onclick="aaPartnerEdit('+i+')">Editează</button> '+(x.is_partner?'<button class="btn btn-sm" style="color:var(--red)" onclick="aaPartnerOff(\''+esc(x.email)+'\')">Dezactivează</button>':'')+'</td></tr>';
         });
         out.innerHTML=hp+'</tbody></table>';
+      } else if(tab==='appfb'){
+        var ra = await supabaseClient.rpc('admin_feedback_list',{lim:500});
+        if(ra.error) throw ra.error;
+        var qa=q.trim().toLowerCase(), af=(ra.data||[]).filter(function(f){ return !qa || [f.email,f.message,f.summary,f.category].join(' ').toLowerCase().indexOf(qa)>=0; });
+        var open=af.filter(function(f){ return f.escalated && !f.resolved_at; }).length;
+        msg.textContent = af.length+' păreri · '+open+' de rezolvat';
+        if(!af.length){ out.innerHTML='<div style="padding:16px;color:var(--t3)">Niciun feedback încă.</div>'; return; }
+        out.innerHTML = af.map(function(f){
+          var bad = f.escalated && !f.resolved_at;
+          return '<div style="border:1px solid '+(bad?'var(--red)':'var(--b1)')+';border-radius:10px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.6">'+
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(f.email||'—')+'</b><span style="color:var(--t3)">'+fmt(f.created_at)+'</span></div>'+
+            '<div style="color:#f0b429">'+'★'.repeat(f.rating||0)+'<span style="color:var(--t3)">'+'★'.repeat(5-(f.rating||0))+' '+esc(f.category||'')+(f.page?' · '+esc(f.page):'')+'</span></div>'+
+            (f.message?'<div style="white-space:pre-wrap">'+esc(f.message)+'</div>':'')+
+            '<div style="color:var(--t3)">Agent: '+esc(f.reply||'—')+'</div>'+
+            (bad?'<button class="btn btn-sm btn-primary" style="margin-top:8px" onclick="aaFbDone('+Number(f.id)+')">✓ Rezolvat</button>':(f.resolved_at?'<div style="color:var(--green)">✓ rezolvat '+fmtD(f.resolved_at)+'</div>':''))+
+          '</div>';
+        }).join('');
+      } else if(tab==='conv'){
+        var rc = await supabaseClient.rpc('admin_conversations',{q:q.trim(),lim:100});
+        if(rc.error) throw rc.error;
+        var cv=rc.data||[];
+        msg.textContent = cv.length+' conversații (apasă pe una ca s-o deschizi)';
+        if(!cv.length){ out.innerHTML='<div style="padding:16px;color:var(--t3)">Nicio conversație încă.</div>'; return; }
+        var WHO={user:'Client',assistant:'Agent',draft:'Agent (propunere netrimisă)'};
+        out.innerHTML = cv.map(function(c){
+          var body=(c.messages||[]).map(function(m){
+            return '<div style="margin-top:8px;padding:10px;border-radius:8px;background:'+(m.role==='user'?'var(--s2)':'rgba(79,125,255,0.12)')+'"><div style="font-size:11px;color:var(--t3)">'+(WHO[m.role]||esc(m.role))+'</div><div style="white-space:pre-wrap">'+esc(m.content)+'</div></div>';
+          }).join('');
+          return '<details style="border:1px solid var(--b1);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px"><summary style="cursor:pointer">'+
+            (c.kind==='email'?'✉️ ':'💬 ')+(c.escalated?'🔴 ':'')+'<b>'+esc(c.who)+'</b> <span style="color:var(--t3)">'+fmt(c.at)+'</span><div style="color:var(--t2)">'+esc(c.title)+'</div></summary>'+body+'</details>';
+        }).join('');
       } else if(tab==='feedback'){
         var r3 = await supabaseClient.rpc('admin_listing_feedback',{lim:500});
         if(r3.error) throw r3.error;
@@ -225,6 +258,12 @@
       msg.textContent='';
       out.innerHTML='<div style="padding:16px;color:var(--red)">Eroare: '+esc((e&&e.message)||e)+'</div>';
     }
+  };
+
+  window.aaFbDone = async function(id){
+    var r = await supabaseClient.rpc('admin_feedback_resolve',{p_id:id});
+    if(r.error){ $('adm-msg').textContent='Eroare: '+r.error.message; return; }
+    aaAdmLoad();
   };
 
   window.aaAdmMail = function(i){
