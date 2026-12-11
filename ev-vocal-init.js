@@ -67,101 +67,99 @@ function cautaStatii() {
 let micActive = false;
 let voiceHistory = [];
 
-function toggleMic() {
-  const btn = document.getElementById('mic-status');
-  const label = document.getElementById('mic-label');
-  const sub = document.getElementById('mic-sub');
+let _conv = false; // modul conversație: ascultă → răspunde → ascultă din nou, fără apăsări
 
+function _micUI(state){
+  const btn=document.getElementById('mic-status'), label=document.getElementById('mic-label'), sub=document.getElementById('mic-sub');
+  if(!btn) return;
+  if(state==='listen'){
+    btn.style.background='linear-gradient(135deg,var(--red),#cc0033)'; btn.style.boxShadow='0 8px 32px rgba(255,79,109,0.5)';
+    btn.innerHTML='<span style="font-size:48px">🔴</span>';
+    label.textContent='Te ascult... (apasă pentru a opri conversația)'; sub.textContent='Vorbește normal, în română';
+  } else if(state==='think'){
+    btn.style.background='linear-gradient(135deg,#f5a623,#e08a00)'; btn.style.boxShadow='0 8px 32px rgba(245,166,35,0.4)';
+    btn.innerHTML='<span style="font-size:48px">💬</span>';
+    label.textContent='Răspund... (apasă pentru a opri conversația)'; sub.textContent='După răspuns te ascult din nou';
+  } else {
+    btn.style.background='linear-gradient(135deg,var(--accent),var(--accent2))'; btn.style.boxShadow='0 8px 32px rgba(79,125,255,0.4)';
+    btn.innerHTML='<span style="font-size:48px">🎙️</span>';
+    label.textContent='Apasă pentru a vorbi'; sub.textContent='Asistentul tău AI este gata să te ajute';
+  }
+}
+
+function endConversation(){
+  _conv = false; micActive = false;
+  const r = window._micRec;
+  if(r){ r._cancel = true; try{ clearTimeout(r._timer); }catch(e){} try{ r.abort(); }catch(e){ try{ r.stop(); }catch(_){} } }
+  _micUI('idle');
+}
+
+function toggleMic() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!SpeechRec) {
     showNotification('Microfon indisponibil','Browserul tău nu suportă recunoașterea vocală. Folosește Chrome sau Edge.');
     return;
   }
-
-  if(micActive) {
-    if(window._micRec){ window._micRec._cancel = true; try{ clearTimeout(window._micRec._timer); }catch(e){} try{ window._micRec.abort(); }catch(e){ try{ window._micRec.stop(); }catch(_){} } }
-    micActive = false;
-    btn.style.background = 'linear-gradient(135deg,var(--accent),var(--accent2))';
-    btn.style.boxShadow = '0 8px 32px rgba(79,125,255,0.4)';
-    btn.innerHTML = '<span style="font-size:48px">🎙️</span>';
-    label.textContent = 'Apasă pentru a vorbi';
-    sub.textContent = 'Asistentul tău AI este gata să te ajute';
-    return;
-  }
-
-  micActive = true;
-  // Stop TTS când userul activează microfonul
+  if(_conv) { endConversation(); if(typeof stopVoice==='function') stopVoice(); if(window.speechSynthesis) window.speechSynthesis.cancel(); return; }
+  _conv = true;
   if(window.speechSynthesis) window.speechSynthesis.cancel();
-  if(window._ttsAudio) { try{window._ttsAudio.pause();window._ttsAudio.currentTime=0;}catch(e){} }
-  btn.style.background = 'linear-gradient(135deg,var(--red),#cc0033)';
-  btn.style.boxShadow = '0 8px 32px rgba(255,79,109,0.5)';
-  btn.innerHTML = '<span style="font-size:48px">🔴</span>';
-  label.textContent = 'Ascult... (apasă din nou pentru stop)';
-  sub.textContent = 'Vorbește acum în română!';
+  if(typeof stopVoice==='function') stopVoice();
+  micListen();
+}
+
+function micListen() {
+  if(!_conv) return;
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const sub = document.getElementById('mic-sub');
+  micActive = true;
+  _micUI('listen');
 
   const rec = new SpeechRec();
   window._micRec = rec;
   rec.lang = 'ro-RO';
   rec.continuous = true;
-
   rec.interimResults = true;
-  let _voiceTimer = null;
   let _lastTranscript = '';
-  let _consumed = 0; // rezultatele deja trimise nu se mai adaugă la întrebarea următoare
 
   rec.onresult = function(e) {
-    if(rec._cancel || !micActive) return;
-    // ignoră ce aude în timp ce asistentul vorbește (ecoul propriei voci)
-    if((typeof _ttsActive!=='undefined' && _ttsActive) || (window.speechSynthesis && window.speechSynthesis.speaking)) return;
+    if(rec._cancel || !_conv) return;
     let transcript = '', lastFinal = true;
-    for(let i=_consumed;i<e.results.length;i++){
+    for(let i=0;i<e.results.length;i++){
       transcript += (transcript?' ':'') + e.results[i][0].transcript;
       lastFinal = e.results[i].isFinal;
     }
     transcript = transcript.trim();
     if(!transcript) return;
     _lastTranscript = transcript;
-    sub.textContent = 'Ai spus: "' + transcript + '"';
+    if(sub) sub.textContent = 'Ai spus: "' + transcript + '"';
 
-    // trimite repede: 0,4 s după rezultat final, 1 s după ultimul cuvânt provizoriu
-    clearTimeout(_voiceTimer);
-    _voiceTimer = rec._timer = setTimeout(() => {
-      if(rec._cancel || !micActive) return;
+    // trimite repede: 0,5 s după rezultat final, 1,1 s după ultimul cuvânt provizoriu
+    clearTimeout(rec._timer);
+    rec._timer = setTimeout(async () => {
+      if(rec._cancel || !_conv) return;
       const q = _lastTranscript.trim(); _lastTranscript = '';
       if(q.length < 3) return;
-      // un singur rând de întrebare: opresc microfonul cât răspunde, ca să nu se audă pe el însuși
+      // cât răspunde, microfonul e oprit (altfel se aude pe el însuși); apoi se redeschide singur
       rec._cancel = true; micActive = false;
       try{ rec.abort(); }catch(_){ try{ rec.stop(); }catch(__){} }
-      btn.style.background = 'linear-gradient(135deg,var(--accent),var(--accent2))';
-      btn.style.boxShadow = '0 8px 32px rgba(79,125,255,0.4)';
-      btn.innerHTML = '<span style="font-size:48px">🎙️</span>';
-      label.textContent = 'Apasă pentru a vorbi';
-      askVoice(q);
-    }, lastFinal ? 400 : 1100);
+      _micUI('think');
+      try{ await askVoice(q); }catch(err){ console.log('askVoice:', err); }
+      if(_conv) setTimeout(micListen, 350);
+    }, lastFinal ? 500 : 1100);
   };
 
   rec.onerror = function(e) {
     if(e.error==='aborted'||e.error==='no-speech') return;
     showNotification('Eroare microfon', e.error === 'not-allowed' ? 'Permite accesul la microfon în browser!' : 'Eroare: ' + e.error);
-    micActive = false;
-    btn.style.background = 'linear-gradient(135deg,var(--accent),var(--accent2))';
-    btn.innerHTML = '<span style="font-size:48px">🎙️</span>';
-    label.textContent = 'Apasă pentru a vorbi';
-    sub.textContent = 'Asistentul tău AI este gata să te ajute';
+    endConversation();
   };
 
+  // sesiunea se închide singură după liniște lungă: o redeschid cât timp conversația e activă
   rec.onend = function() {
-    if(micActive && !rec._cancel) {
-      micActive = false;
-      btn.style.background = 'linear-gradient(135deg,var(--accent),var(--accent2))';
-      btn.style.boxShadow = '0 8px 32px rgba(79,125,255,0.4)';
-      btn.innerHTML = '<span style="font-size:48px">🎙️</span>';
-      label.textContent = 'Apasă pentru a vorbi';
-      sub.textContent = 'Asistentul tău AI este gata să te ajute';
-    }
+    if(_conv && !rec._cancel) setTimeout(()=>{ if(_conv && !rec._cancel) micListen(); }, 250);
   };
 
-  rec.start();
+  try{ rec.start(); }catch(e){ setTimeout(micListen, 500); }
 }
 
 async function askVoice(question) {
@@ -174,6 +172,7 @@ async function askVoice(question) {
       if(resultEl) resultEl.style.display = 'block';
       if(textEl) textEl.innerHTML = '<span style="color:var(--amber)">⚠️ Ai folosit cele <strong>3 întrebări vocale gratuite</strong> de azi. Revino mâine sau activează Premium!</span>';
       showUpgradeModal('vocal_queries');
+      endConversation();
       return;
     }
     incrementUsage('vocal_queries');
