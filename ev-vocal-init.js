@@ -240,7 +240,7 @@ async function askVoice(question) {
     try {
       const gender0 = localStorage.getItem('voice-gender') || 'female';
       const rate0 = parseFloat(localStorage.getItem('voice-rate') || '1.0');
-      const pitch0 = parseFloat(localStorage.getItem('voice-pitch') || '0');
+      const pitch0 = parseFloat(localStorage.getItem('voice-pitch') || '1');
       window.speechSynthesis && window.speechSynthesis.cancel();
       _tq = ttsStreamStart(gender0, rate0, pitch0);
       let sbuf = '', firstOut = true;
@@ -286,7 +286,7 @@ async function askVoice(question) {
     } else {
       window.speechSynthesis && window.speechSynthesis.cancel();
       const savedRate = parseFloat(localStorage.getItem('voice-rate') || '1.0');
-      const savedPitch = parseFloat(localStorage.getItem('voice-pitch') || '0');
+      const savedPitch = parseFloat(localStorage.getItem('voice-pitch') || '1');
       const savedGender = localStorage.getItem('voice-gender') || 'female';
       await speakRomanian(reply, savedGender, savedRate, savedPitch);
     }

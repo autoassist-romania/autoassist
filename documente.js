@@ -534,12 +534,16 @@ function stopVoice() {
   window.speechSynthesis && window.speechSynthesis.cancel();
 }
 
+// Calibrare: ce era înainte setat la 1.3 (viteză) și 1.3 (ton) este acum valoarea normală 1.0
+const VOICE_CAL_RATE = 1.3, VOICE_CAL_PITCH = 0.3;
+// migrare unică: valorile vechi (1.3) devin noul 1.0
+try{ if(!localStorage.getItem('voice-cal-v1')){ localStorage.setItem('voice-rate','1'); localStorage.setItem('voice-pitch','1'); localStorage.setItem('voice-cal-v1','1'); } }catch(e){}
 function _ttsFetch(text, gender, rate, pitch){
   return (async()=>{
     const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': (typeof aaAuthHeader==='function' ? await aaAuthHeader() : '') },
-      body: JSON.stringify({ text, voice: gender, rate, pitch })
+      body: JSON.stringify({ text, voice: gender, rate: (rate||1)*VOICE_CAL_RATE, pitch: (pitch||0)+VOICE_CAL_PITCH })
     });
     if(!res.ok) return null;
     const data = await res.json();
@@ -582,7 +586,7 @@ async function _speakRun(my, text, gender, rate, pitch) {
   // Fallback browser TTS
   const utt = new SpeechSynthesisUtterance(text);
   utt.lang = 'ro-RO';
-  utt.rate = rate;
+  utt.rate = Math.min((rate||1)*VOICE_CAL_RATE, 2);
   const voices = window.speechSynthesis.getVoices();
   const roVoice = voices.find(v => v.lang === 'ro-RO' || v.lang.startsWith('ro'));
   if(roVoice) utt.voice = roVoice;
@@ -616,7 +620,7 @@ function ttsStreamStart(gender, rate, pitch){
       _ttsActive = false;
       if(!q.any && q.texts.length){ // niciun audio de la server: voce de rezervă a browserului
         try{
-          const u = new SpeechSynthesisUtterance(q.texts.join(' ')); u.lang='ro-RO'; u.rate=rate;
+          const u = new SpeechSynthesisUtterance(q.texts.join(' ')); u.lang='ro-RO'; u.rate=Math.min((rate||1)*VOICE_CAL_RATE,2);
           const v = (window.speechSynthesis.getVoices()||[]).find(x=>x.lang&&x.lang.startsWith('ro')); if(v) u.voice=v;
           window.speechSynthesis.speak(u);
         }catch(e){}
