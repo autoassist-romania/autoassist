@@ -222,22 +222,31 @@ async function askVoice(question) {
     } catch(e) {}
   }
 
-  // Dacă nu avem key personal, folosim Supabase Edge Function ca proxy (gratuit pentru toți utilizatorii)
+  // Fără key personal: streaming prin serverul AutoAssist (Gemini pt. întrebări tehnice, Claude pt. rest)
+  let _tq = null;
   if(!reply) {
     try {
-      const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/voice-ai', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': await aaAuthHeader()
-        },
-        body: JSON.stringify({ messages: voiceMessages, system: systemPrompt })
+      const gender0 = localStorage.getItem('voice-gender') || 'female';
+      const rate0 = parseFloat(localStorage.getItem('voice-rate') || '1.0');
+      const pitch0 = parseFloat(localStorage.getItem('voice-pitch') || '0');
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      _tq = ttsStreamStart(gender0, rate0, pitch0);
+      let sbuf = '', firstOut = true;
+      const flush = (final) => {
+        // trimit la voce propoziție cu propoziție, ca să înceapă să vorbească după prima
+        while(true){
+          const m = sbuf.match(firstOut ? /^[\s\S]{14,}?([.!?;:]|,(?=\s[\s\S]{12,}))(\s|$)/ : /^[\s\S]{18,}?[.!?](\s|$)/);
+          if(!m) break;
+          ttsStreamPush(_tq, m[0]); sbuf = sbuf.slice(m[0].length); firstOut = false;
+        }
+        if(final && sbuf.trim()){ ttsStreamPush(_tq, sbuf); sbuf=''; }
+      };
+      reply = await aaChatStream({
+        messages: voiceMessages, system: systemPrompt, mode: 'voice',
+        onText: (d, full) => { if(textEl) textEl.textContent = full; sbuf += d; flush(false); }
       });
-      if(res.ok) {
-        const data = await res.json();
-        if(data.reply) reply = data.reply;
-      }
-    } catch(e) {}
+      flush(true);
+    } catch(e) { console.log('voice stream error:', e.message); if(_tq){ ttsStreamEnd(_tq); _tq = null; stopVoice(); } }
   }
 
   // Fallback cu răspunsuri contextuale dacă serverul nu răspunde
@@ -260,11 +269,16 @@ async function askVoice(question) {
 
   // Text to speech
   if(reply) {
-    window.speechSynthesis && window.speechSynthesis.cancel();
-    const savedRate = parseFloat(localStorage.getItem('voice-rate') || '1.0');
-    const savedPitch = parseFloat(localStorage.getItem('voice-pitch') || '0');
-    const savedGender = localStorage.getItem('voice-gender') || 'female';
-    await speakRomanian(reply, savedGender, savedRate, savedPitch);
+    if(_tq){
+      ttsStreamEnd(_tq);
+      await _tq.done;
+    } else {
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      const savedRate = parseFloat(localStorage.getItem('voice-rate') || '1.0');
+      const savedPitch = parseFloat(localStorage.getItem('voice-pitch') || '0');
+      const savedGender = localStorage.getItem('voice-gender') || 'female';
+      await speakRomanian(reply, savedGender, savedRate, savedPitch);
+    }
   }
 
   // Add to history

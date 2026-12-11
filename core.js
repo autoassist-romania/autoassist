@@ -1941,3 +1941,35 @@ function inviteShare(kind){
     else if(t){ t.select(); try{document.execCommand('copy');}catch(e){} done(); }
   }
 }
+
+
+// ═══ CHAT CU STREAMING (text apare imediat, cuvânt cu cuvânt) ═══
+async function aaChatStream(opts){
+  const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/chat-stream', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':await aaAuthHeader()},
+    body:JSON.stringify({messages:opts.messages,system:opts.system,mode:opts.mode||'chat',max_tokens:opts.max_tokens})
+  });
+  if(!res.ok || !res.body){
+    let msg='Eroare server ('+res.status+')';
+    try{ const j=await res.json(); if(j&&j.error) msg=(typeof j.error==='string'?j.error:(j.error.message||msg)); }catch(e){}
+    throw new Error(msg);
+  }
+  const reader=res.body.getReader(), dec=new TextDecoder();
+  let buf='', full='';
+  while(true){
+    const {value,done}=await reader.read();
+    if(done) break;
+    buf+=dec.decode(value,{stream:true});
+    let i;
+    while((i=buf.indexOf('\n'))>=0){
+      const line=buf.slice(0,i).trim(); buf=buf.slice(i+1);
+      if(!line.startsWith('data:')) continue;
+      let ev; try{ ev=JSON.parse(line.slice(5).trim()); }catch(e){ continue; }
+      if(ev.t){ full+=ev.t; if(opts.onText) opts.onText(ev.t, full); }
+      else if(ev.error){ if(!full) throw new Error(ev.error); }
+    }
+  }
+  if(!full) throw new Error('Răspuns gol de la server');
+  return full;
+}

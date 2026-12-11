@@ -589,6 +589,53 @@ async function _speakRun(my, text, gender, rate, pitch) {
   window.speechSynthesis.speak(utt);
 }
 
+// Redare în flux: propozițiile se cer la TTS imediat ce sosesc și se redau în ordine
+function ttsStreamStart(gender, rate, pitch){
+  stopVoice();
+  const my = ++_ttsSeq; _ttsActive = true;
+  const q = { my, jobs: [], ended: false, wake: null, any: false, gender, rate, pitch, texts: [] };
+  q.done = (async () => {
+    let i = 0;
+    while(true){
+      if(my !== _ttsSeq) return;
+      if(i < q.jobs.length){
+        const src = await q.jobs[i]; i++;
+        if(my !== _ttsSeq) return;
+        if(src){
+          q.any = true;
+          await new Promise(res => {
+            _ttsAudio = new Audio(src);
+            _ttsAudio.onended = res; _ttsAudio.onerror = res;
+            _ttsAudio.play().catch(res);
+          });
+        }
+      } else if(q.ended){ break; }
+      else { await new Promise(r => { q.wake = r; }); }
+    }
+    if(my === _ttsSeq){
+      _ttsActive = false;
+      if(!q.any && q.texts.length){ // niciun audio de la server: voce de rezervă a browserului
+        try{
+          const u = new SpeechSynthesisUtterance(q.texts.join(' ')); u.lang='ro-RO'; u.rate=rate;
+          const v = (window.speechSynthesis.getVoices()||[]).find(x=>x.lang&&x.lang.startsWith('ro')); if(v) u.voice=v;
+          window.speechSynthesis.speak(u);
+        }catch(e){}
+      }
+    }
+  })();
+  return q;
+}
+function ttsStreamPush(q, text){
+  if(!q || !text || !text.trim()) return;
+  q.texts.push(text);
+  q.jobs.push(_ttsFetch(text.trim(), q.gender, q.rate, q.pitch));
+  if(q.wake){ const w = q.wake; q.wake = null; w(); }
+}
+function ttsStreamEnd(q){
+  if(!q) return; q.ended = true;
+  if(q.wake){ const w = q.wake; q.wake = null; w(); }
+}
+
 // ═══ SETĂRI VOCE ═══
 function loadVoices() {
   // Restaurează setările salvate

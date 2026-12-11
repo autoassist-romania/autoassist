@@ -272,28 +272,17 @@ async function sendMsg(){
   
   chatHistory.push({role:'user', content: directWeather ? `${txt}\n\n[Vreme actuală ${weatherCity}: ${directWeather}]` : txt});
   try{
-    const res=await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':await aaAuthHeader()},
-      body:JSON.stringify({
-        messages:chatHistory,
-        system:buildAgentPrompt(curAgent),
-        model:'claude-haiku-4-5-20251001',
-        max_tokens:1024,
-        question:txt,
-        systemPrompt:buildAgentPrompt(curAgent),
-        searchQuery:searchQuery,
-        weatherCity:weatherCity,
-        tech:(curAgent==='auto'||curAgent==='itp')
-      })
+    const _esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').split('\n').join('<br>');
+    const reply=await aaChatStream({
+      messages:chatHistory.slice(-14),
+      system:buildAgentPrompt(curAgent),
+      mode:'chat',
+      max_tokens:1024,
+      onText:(d,full)=>{ const t=document.getElementById(tid); if(t){ t.querySelector('.mbu').innerHTML=_esc(full); msgs.scrollTop=msgs.scrollHeight; } }
     });
-    const data=await res.json();
-    if(data.error)throw new Error(data.error.message);
-    const reply=data.reply||(data.content&&data.content[0]&&data.content[0].text)||null;
-    if(!reply) throw new Error(data.error?.message||'Răspuns invalid de la server');
     chatHistory.push({role:'assistant',content:reply});
     const t=document.getElementById(tid);
-    if(t)t.querySelector('.mbu').innerHTML=reply.split('\n').join('<br>');
+    if(t)t.querySelector('.mbu').innerHTML=reply.replace(/&/g,'&amp;').replace(/</g,'&lt;').split('\n').join('<br>');
     showApiSt('✅ Agent conectat și activ cu Claude API','var(--green)');
     
     // Save to localStorage always (backup)
