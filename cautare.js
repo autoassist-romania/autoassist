@@ -44,7 +44,7 @@ const SEARCH_INDEX = [
   {title:'Vânzare mașini', desc:'Publică un anunț pe marketplace-ul AutoAssist', icon:'💰', cat:'Vânzare', kw:'vanzare anunt marketplace publica vinde masina olx autovit', pop:true, go:()=>goTo('vanzare')},
   {title:'Asistență rutieră', desc:'Ajutor rapid pentru accident, pană sau defecțiune', icon:'🆘', cat:'Servicii Auto', kw:'asistenta rutiera tractare pana accident urgenta defectiune', go:()=>goTo('asistenta')},
   {title:'Servicii de Stat', desc:'ghiseul.ro, DRPCIV, RAR, ANAF, ASF — toate într-un loc', icon:'🏛️', cat:'Servicii de Stat', kw:'stat oficial portal guvern institutii', go:()=>goTo('servicii-stat')},
-  {title:'Premium', desc:'Până la 5 mașini, alerte avansate, SMS, AI extins — 99 RON/an (2 luni incluse gratis)', icon:'👑', cat:'Premium', kw:'premium upgrade plata abonament pro pret 99 ron', go:()=>goTo('premium')},
+  {title:'Premium', desc:'Până la 5 mașini, alerte avansate, AI extins — 99 RON/an (2 luni incluse gratis)', icon:'👑', cat:'Premium', kw:'premium upgrade plata abonament pro pret 99 ron', go:()=>goTo('premium')},
   {title:'Legal & GDPR', desc:'Termeni și condiții, politică de confidențialitate', icon:'⚖️', cat:'Cont & Setări', kw:'legal gdpr termeni conditii confidentialitate', go:()=>goTo('legal')},
   {title:'Piese Auto', desc:'Comandă piese compatibile cu mașina ta', icon:'🛒', cat:'Întreținere', kw:'piese auto comanda autodoc magazin', go:()=>goTo('piese')},
   {title:'Anvelope', desc:'Dimensiuni, calendar sezonier, comandă, sfaturi presiune', icon:'🏎️', cat:'Întreținere', kw:'anvelope cauciucuri pneuri vara iarna roti', go:()=>goTo('anvelope')},
@@ -54,7 +54,7 @@ const SEARCH_INDEX = [
   {title:'Verificare Nr. Înmatriculare', desc:'RCA, Rovinietă și ITP după numărul de înmatriculare', icon:'🔍', cat:'Servicii Auto', kw:'verificare numar inmatriculare rca rovinieta itp placa nr', pop:true, go:()=>_aaGoScroll('verif-nr','verif-plate-input')},
   {title:'Asistent Vocal AI', desc:'Întreabă cu vocea — microfon continuu', icon:'🎙️', cat:'Agenți AI', kw:'asistent vocal microfon vorbire ai voce', go:()=>goTo('asistent')},
   {title:'Agenți AI', desc:'Echipa ta de 6 asistenți AI specializați, conectați la Claude', icon:'🧠', cat:'Agenți AI', kw:'agenti ai chat asistenti claude conversatie', pop:true, go:()=>goTo('agenti')},
-  {title:'Setări', desc:'Profil, alerte SMS, notificări, configurare dashboard', icon:'⚙️', cat:'Cont & Setări', kw:'setari profil cont configurare', pop:true, go:()=>goTo('setari')},
+  {title:'Setări', desc:'Profil, notificări, configurare dashboard', icon:'⚙️', cat:'Cont & Setări', kw:'setari profil cont configurare', pop:true, go:()=>goTo('setari')},
 
   // GARAJ
   {title:'Adaugă mașină nouă', desc:'Scanează talonul cu OCR sau introdu manual datele', icon:'➕', cat:'Garaj', kw:'adauga masina talon ocr scanare vehicul nou garaj', go:()=>_aaGoThen('garaj', ()=>openM('add-car'))},
@@ -133,7 +133,6 @@ const SEARCH_INDEX = [
 
   // CONT & SETĂRI
   {title:'Profil Utilizator', desc:'Nume, email, telefon, localitate', icon:'👤', cat:'Cont & Setări', kw:'profil nume email telefon localitate date cont', go:()=>goTo('setari')},
-  {title:'Alerte SMS', desc:'SMS cu 7 zile înainte de expirare RCA/ITP/Rovinietă — Premium', icon:'📱', cat:'Cont & Setări', kw:'sms alerte premium telefon notificare expirare', go:()=>_aaGoScroll('setari','card-sms')},
   {title:'Notificări & Alerte', desc:'Activează notificările push pentru documente', icon:'🔔', cat:'Cont & Setări', kw:'notificari alerte push email activare', go:()=>_aaGoScroll('setari','card-notif')},
   {title:'Configurare Dashboard', desc:'Alege ce apare pe pagina principală', icon:'🎛️', cat:'Cont & Setări', kw:'configurare dashboard widgets pagina principala personalizare', go:()=>_aaGoScroll('setari','card-dashcfg')},
   {title:'Contul meu', desc:'Detalii cont și autentificare', icon:'👤', cat:'Cont & Setări', kw:'cont autentificare login profil', go:()=>goTo('setari')},

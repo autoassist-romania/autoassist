@@ -1387,7 +1387,6 @@ function showUpgradeModal(reason) {
     vocal_queries:'Ai folosit cele 3 întrebări vocale gratuite de azi. Premium îți dă uz extins, fără să mai numeri.',
     masini:'Planul gratuit are o mașină în garaj. Cu Premium adaugi până la 5 și primești alerte la 30, 15, 7, 3 și 1 zi pentru fiecare. Ai mai multe? Vezi pachetele Flotă.',
     export_pdf:'Exportul dosarului mașinii (PDF) e în Premium. Îl ai la îndemână când vinzi mașina sau mergi la service.',
-    sms:'Alertele SMS sunt disponibile doar în Premium.',
     raport_ai:'Raportul AI privind starea mașinii e în Premium. Primești o analiză completă, într-un singur loc.',
     grafice:'Graficele de costuri service și de consum (L/100 km) sunt în Premium. Vezi unde se duc banii pe mașină.',
     remindere:'Remindere automate din kilometri (ulei, filtre, distribuție, plăcuțe și altele) sunt în Premium. Nu mai ții minte intervalele.',
