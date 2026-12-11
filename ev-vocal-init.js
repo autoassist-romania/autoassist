@@ -75,11 +75,11 @@ function _micUI(state){
   if(state==='listen'){
     btn.style.background='linear-gradient(135deg,var(--red),#cc0033)'; btn.style.boxShadow='0 8px 32px rgba(255,79,109,0.5)';
     btn.innerHTML='<span style="font-size:48px">🔴</span>';
-    label.textContent='Te ascult... (apasă pentru a opri conversația)'; sub.textContent='Vorbește normal, în română';
+    label.textContent='Te ascult... (apasă pentru stop)'; sub.textContent='Vorbește normal, în română';
   } else if(state==='think'){
     btn.style.background='linear-gradient(135deg,#f5a623,#e08a00)'; btn.style.boxShadow='0 8px 32px rgba(245,166,35,0.4)';
     btn.innerHTML='<span style="font-size:48px">💬</span>';
-    label.textContent='Răspund... (apasă pentru a opri conversația)'; sub.textContent='După răspuns te ascult din nou';
+    label.textContent='Răspund... (apasă pentru stop)'; sub.textContent='Apasă pe microfon pentru următoarea întrebare';
   } else {
     btn.style.background='linear-gradient(135deg,var(--accent),var(--accent2))'; btn.style.boxShadow='0 8px 32px rgba(79,125,255,0.4)';
     btn.innerHTML='<span style="font-size:48px">🎙️</span>';
@@ -144,19 +144,20 @@ function micListen() {
       try{ rec.abort(); }catch(_){ try{ rec.stop(); }catch(__){} }
       _micUI('think');
       try{ await askVoice(q); }catch(err){ console.log('askVoice:', err); }
-      if(_conv) setTimeout(micListen, 350);
+      _conv = false; _micUI('idle'); // o apăsare = o întrebare
     }, lastFinal ? 500 : 1100);
   };
 
   rec.onerror = function(e) {
     if(e.error==='aborted'||e.error==='no-speech') return;
+    if(e.error==='network' && document.hidden){ endConversation(); return; }
     showNotification('Eroare microfon', e.error === 'not-allowed' ? 'Permite accesul la microfon în browser!' : 'Eroare: ' + e.error);
     endConversation();
   };
 
   // sesiunea se închide singură după liniște lungă: o redeschid cât timp conversația e activă
   rec.onend = function() {
-    if(_conv && !rec._cancel) setTimeout(()=>{ if(_conv && !rec._cancel) micListen(); }, 250);
+    if(_conv && !rec._cancel){ _conv = false; micActive = false; _micUI('idle'); }
   };
 
   try{ rec.start(); }catch(e){ setTimeout(micListen, 500); }
@@ -1004,3 +1005,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if(document.getElementById('sec-peco')?.classList.contains('active')) safeLoadFuelPrices();
   }, 800);
 });
+
+// microfonul se oprește când ieși din aplicație (nu mai rămâne pornit în fundal)
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && typeof _conv!=='undefined' && _conv) endConversation(); });
