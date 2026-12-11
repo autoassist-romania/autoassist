@@ -529,34 +529,51 @@ function delAltDoc(id) {
 let _ttsAudio = null;
 
 function stopVoice() {
+  _ttsSeq++;
   if(_ttsAudio) { _ttsAudio.pause(); _ttsAudio.currentTime = 0; _ttsAudio = null; }
   window.speechSynthesis && window.speechSynthesis.cancel();
 }
 
-async function speakRomanian(text, gender = 'female', rate = 1.0, pitch = 0) {
-  stopVoice();
-
-  try {
+function _ttsFetch(text, gender, rate, pitch){
+  return (async()=>{
     const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': (typeof aaAuthHeader==='function' ? await aaAuthHeader() : '') },
       body: JSON.stringify({ text, voice: gender, rate, pitch })
     });
-
-    if(res.ok) {
-      const data = await res.json();
-      console.log('TTS response:', data.error || 'OK', 'has audio:', !!data.audio);
-      if(data.audio) {
-        const audioSrc = 'data:' + (data.mime||'audio/mpeg') + ';base64,' + data.audio;
-        _ttsAudio = new Audio(audioSrc);
-        _ttsAudio.play();
-        return;
-      }
-      if(data.error) console.log('TTS error:', data.error);
-    }
-  } catch(e) {
-    console.log('TTS fetch error:', e.message);
+    if(!res.ok) return null;
+    const data = await res.json();
+    return data.audio ? 'data:' + (data.mime||'audio/mpeg') + ';base64,' + data.audio : null;
+  })().catch(()=>null);
+}
+// Împarte răspunsul în bucăți (prima scurtă) ca să înceapă să vorbească mai repede
+function _ttsSplit(text){
+  const t=String(text||'').trim();
+  if(t.length<90) return [t];
+  const m=t.match(/^[\s\S]{30,}?[.!?](\s|$)/);
+  if(!m || m[0].length>=t.length-10) return [t];
+  return [m[0].trim(), t.slice(m[0].length).trim()];
+}
+let _ttsSeq = 0;
+async function speakRomanian(text, gender = 'female', rate = 1.0, pitch = 0) {
+  stopVoice();
+  const my = ++_ttsSeq;
+  const parts = _ttsSplit(text);
+  const jobs = parts.map(p => _ttsFetch(p, gender, rate, pitch));
+  let any = false;
+  for(let i=0;i<jobs.length;i++){
+    const src = await jobs[i];
+    if(my !== _ttsSeq) return;
+    if(!src) { if(!any) break; continue; }
+    any = true;
+    await new Promise(res => {
+      _ttsAudio = new Audio(src);
+      _ttsAudio.onended = res; _ttsAudio.onerror = res;
+      _ttsAudio.play().catch(res);
+    });
+    if(my !== _ttsSeq) return;
   }
+  if(any) return;
 
   // Fallback browser TTS
   const utt = new SpeechSynthesisUtterance(text);
@@ -579,8 +596,22 @@ function loadVoices() {
   if(rateEl) { rateEl.value = rate; const rv = document.getElementById('rate-val'); if(rv) rv.textContent = parseFloat(rate).toFixed(1); }
   if(pitchEl) { pitchEl.value = pitch; const pv = document.getElementById('pitch-val'); if(pv) pv.textContent = parseFloat(pitch).toFixed(1); }
   setVoiceGender(gender, false);
+  refreshVoiceNames();
 }
 
+function saveVoiceName(g){
+  const el=document.getElementById('voice-name-'+g); if(!el) return;
+  const v=el.value.trim().slice(0,30); if(v) localStorage.setItem('voice-name-'+g,v); else localStorage.removeItem('voice-name-'+g);
+  refreshVoiceNames();
+}
+function refreshVoiceNames(){
+  const nF=localStorage.getItem('voice-name-female')||'Alina', nM=localStorage.getItem('voice-name-male')||'Emil';
+  const fb=document.getElementById('voice-btn-female'), mb=document.getElementById('voice-btn-male');
+  if(fb) fb.textContent='👩 '+nF+' (Femeie)'; if(mb) mb.textContent='👨 '+nM+' (Bărbat)';
+  const fi=document.getElementById('voice-name-female'), mi=document.getElementById('voice-name-male');
+  if(fi&&document.activeElement!==fi) fi.value=localStorage.getItem('voice-name-female')||'';
+  if(mi&&document.activeElement!==mi) mi.value=localStorage.getItem('voice-name-male')||'';
+}
 function setVoiceGender(gender, save = true) {
   if(save) localStorage.setItem('voice-gender', gender);
   const fb = document.getElementById('voice-btn-female');
@@ -604,8 +635,10 @@ function testVoice() {
   const gender = localStorage.getItem("voice-gender") || "female";
   localStorage.setItem("voice-rate", rate);
   localStorage.setItem("voice-pitch", pitch);
-  const textF = "Bună ziua! Sunt Alina, asistenta ta vocală AutoAssist. Cum te pot ajuta cu mașina ta?";
-  const textM = "Bună ziua! Sunt Emil, asistentul tău vocal AutoAssist. Cum te pot ajuta cu mașina ta?";
+  const nF = (document.getElementById('voice-name-female')?.value||localStorage.getItem('voice-name-female')||'Alina').trim().slice(0,30)||'Alina';
+  const nM = (document.getElementById('voice-name-male')?.value||localStorage.getItem('voice-name-male')||'Emil').trim().slice(0,30)||'Emil';
+  const textF = "Bună ziua! Sunt "+nF+", asistenta ta vocală AutoAssist. Cum te pot ajuta cu mașina ta?";
+  const textM = "Bună ziua! Sunt "+nM+", asistentul tău vocal AutoAssist. Cum te pot ajuta cu mașina ta?";
   speakRomanian(gender === "female" ? textF : textM, gender, rate, pitch);
 }
 
@@ -613,7 +646,7 @@ function resetVoiceSettings() {
   localStorage.removeItem('voice-gender');
   localStorage.removeItem('voice-rate');
   localStorage.removeItem('voice-pitch');
-  localStorage.removeItem('voice-name');
+  localStorage.removeItem('voice-name'); localStorage.removeItem('voice-name-female'); localStorage.removeItem('voice-name-male');
   loadVoices();
   showNotification('🔄 Resetat!', 'Setările vocii au revenit la implicit.');
 }

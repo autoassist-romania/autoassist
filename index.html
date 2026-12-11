@@ -2385,6 +2385,14 @@
           </div>
         </div>
         <div class="fg">
+          <label class="fl">Nume asistent (îl alegi tu)</label>
+          <div style="display:flex;gap:8px">
+            <input class="fi" id="voice-name-female" maxlength="30" placeholder="Alina" oninput="saveVoiceName('female')" style="flex:1;min-width:0">
+            <input class="fi" id="voice-name-male" maxlength="30" placeholder="Emil" oninput="saveVoiceName('male')" style="flex:1;min-width:0">
+          </div>
+          <div style="font-size:11px;color:var(--t3);margin-top:4px">👩 numele vocii de femeie · 👨 numele vocii de bărbat</div>
+        </div>
+        <div class="fg">
           <label class="fl">Viteză: <span id="rate-val">1.0</span>x</label>
           <input type="range" id="voice-rate" min="0.5" max="2" step="0.1" value="1.0" style="width:100%;accent-color:var(--accent)" oninput="document.getElementById('rate-val').textContent=parseFloat(this.value).toFixed(1);localStorage.setItem('voice-rate',this.value)">
           <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-top:4px"><span>🐢 Lent</span><span>Normal</span><span>🐇 Rapid</span></div>

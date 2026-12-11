@@ -190,7 +190,8 @@ async function askVoice(question) {
     ? 'ATENȚIE — alerte active: ' + alerts.join(', ') + '. Menționează acest lucru DOAR la acest prim răspuns, nu și la întrebările următoare.'
     : '';
 
-  const systemPrompt = `Ești un asistent auto pentru șoferii români. Răspunzi scurt și natural, ca într-o conversație normală — max 2-3 propoziții. NU te prezenta și NU menționa platforma la fiecare mesaj. NU repeta ce ai spus anterior. Vorbești simplu, fără markdown, fără liste. Răspunsul este citit cu voce tare: NU folosi prescurtări sau abrevieri (scrie „rovinieta”, „extinctorul”, „trusa medicală”, „inspecția tehnică periodică”, nu „ROV”, „EXT”, „TRZ”), scrie numerele cu litere unde sună natural, și grupează alertele pe scurt. ${carContext}${alertContext ? ' ' + alertContext : ''}`;
+  const _vg=localStorage.getItem('voice-gender')||'female'; const _vn=(localStorage.getItem('voice-name-'+_vg)||(_vg==='male'?'Emil':'Alina')).slice(0,30);
+  const systemPrompt = `Ești ${_vn}, asistentul vocal auto pentru șoferii români. Răspunzi scurt și natural, ca într-o conversație normală — max 2-3 propoziții. NU te prezenta și NU menționa platforma la fiecare mesaj. NU repeta ce ai spus anterior. Vorbești simplu, fără markdown, fără liste. Răspunsul este citit cu voce tare: NU folosi prescurtări sau abrevieri (scrie „rovinieta”, „extinctorul”, „trusa medicală”, „inspecția tehnică periodică”, nu „ROV”, „EXT”, „TRZ”), scrie numerele cu litere unde sună natural, și grupează alertele pe scurt. ${carContext}${alertContext ? ' ' + alertContext : ''}`;
 
   let reply = '';
 
@@ -224,13 +225,13 @@ async function askVoice(question) {
   // Dacă nu avem key personal, folosim Supabase Edge Function ca proxy (gratuit pentru toți utilizatorii)
   if(!reply) {
     try {
-      const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent', {
+      const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/voice-ai', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': await aaAuthHeader()
         },
-        body: JSON.stringify({ question, systemPrompt, messages: voiceMessages, system: systemPrompt, tech: true })
+        body: JSON.stringify({ messages: voiceMessages, system: systemPrompt })
       });
       if(res.ok) {
         const data = await res.json();
@@ -316,7 +317,7 @@ async function initAuth() {
     if(!document.querySelector('.sec.active')) {
       if(currentUser) {
         const saved = aaStartSec();
-        const validSections = ['dashboard','garaj','documente','rca','rovinieta','agenti','vocal','asistenta','mentenanta','anvelope','detailing','ev','vanzare','carvertical','legal','setari','docpersonale','asigurari','servicii-stat','itp','costuri','verificare','peco','verif-nr','asistenta','premium','flota','piese'];
+        const validSections = {includes:function(x){return !!x&&x!=='landing'&&!!document.getElementById('sec-'+x);}};
         _applySection((saved && validSections.includes(saved)) ? saved : 'dashboard');
       } else {
         _applySection('landing');
@@ -367,7 +368,7 @@ async function initAuth() {
           updateUserUI(data.session.user);
           await loadUserData(data.session.user.id);
           setTimeout(()=>{if(typeof showDevBar==='function')showDevBar();}, 500);
-          _applySection((()=>{const s=aaStartSec();const v=['dashboard','garaj','documente','rca','rovinieta','agenti','vocal','asistenta','mentenanta','anvelope','detailing','ev','vanzare','carvertical','legal','setari','docpersonale','asigurari','servicii-stat','itp','costuri','verificare','peco','verif-nr','asistenta','premium','flota','piese'];return(s&&v.includes(s))?s:'dashboard';})());
+          _applySection((()=>{const s=aaStartSec();return(s&&s!=='landing'&&document.getElementById('sec-'+s))?s:'dashboard';})());
           dismissOverlay();
           return;
         }
@@ -400,7 +401,7 @@ async function initAuth() {
       if(typeof referralSync==='function') setTimeout(referralSync, 3500);
       if(typeof favLoadIds==='function') setTimeout(favLoadIds, 1500);
       setTimeout(()=>{if(typeof showDevBar==='function')showDevBar();}, 500);
-      _applySection((()=>{const s=aaStartSec();const v=['dashboard','garaj','documente','rca','rovinieta','agenti','vocal','asistenta','mentenanta','anvelope','detailing','ev','vanzare','carvertical','legal','setari','docpersonale','asigurari','servicii-stat','itp','costuri','verificare','peco','verif-nr','asistenta','premium','flota','piese'];return(s&&v.includes(s))?s:'dashboard';})());
+      _applySection((()=>{const s=aaStartSec();return(s&&s!=='landing'&&document.getElementById('sec-'+s))?s:'dashboard';})());
       dismissOverlay();
       return;
     }
@@ -413,7 +414,7 @@ async function initAuth() {
     updateUserUI(session.user);
     await loadUserData(session.user.id);
     setTimeout(()=>{if(typeof showDevBar==='function')showDevBar();}, 500);
-    _applySection((()=>{const s=aaStartSec();const v=['dashboard','garaj','documente','rca','rovinieta','agenti','vocal','asistenta','mentenanta','anvelope','detailing','ev','vanzare','carvertical','legal','setari','docpersonale','asigurari','servicii-stat','itp','costuri','verificare','peco','verif-nr','asistenta','premium','flota','piese'];return(s&&v.includes(s))?s:'dashboard';})());
+    _applySection((()=>{const s=aaStartSec();return(s&&s!=='landing'&&document.getElementById('sec-'+s))?s:'dashboard';})());
   } else {
     _applySection('landing');
   }
@@ -448,7 +449,7 @@ async function initAuth() {
       await loadAgentHistory(curAgent);
       if(typeof showDevBar==='function')showDevBar();
       const saved = aaStartSec();
-      const validSections = ['dashboard','garaj','documente','rca','rovinieta','agenti','vocal','asistenta','mentenanta','anvelope','detailing','ev','vanzare','carvertical','legal','setari','docpersonale','asigurari','servicii-stat','itp','costuri','verificare','peco','verif-nr','asistenta','premium','flota','piese'];
+      const validSections = {includes:function(x){return !!x&&x!=='landing'&&!!document.getElementById('sec-'+x);}};
       _applySection((saved && validSections.includes(saved)) ? saved : 'dashboard');
     } else {
       currentUser = null;

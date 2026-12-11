@@ -275,6 +275,7 @@ function _applySection(sec){
   if(sec==='verif-nr') setTimeout(()=>{ if(typeof renderVerifRecent==='function') renderVerifRecent(); }, 100);
   if(sec==='piese') { setTimeout(()=>{ if(typeof initPiese==='function') initPiese(); }, 100); }
   if(sec==='favorite' && typeof favLoadPage==='function') favLoadPage();
+  if(sec==='asistent' && typeof loadVoices==='function') setTimeout(loadVoices,50);
   if(sec==='piata'){ if(!window._piataKeep) window._piataMine=false; window._piataKeep=false; if(typeof piataMineSync==='function') piataMineSync(); if(typeof piataLoad==='function') piataLoad(true); }
   if(sec==='vanzare'){
     loadVanzCars();vanzLoadLista();
