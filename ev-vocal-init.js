@@ -181,7 +181,7 @@ async function askVoice(question) {
   const alerts = [];
   cars.forEach(c => Object.entries(c.docs||{}).forEach(([k,v]) => {
     const d = Math.ceil((new Date(v)-new Date())/864e5);
-    if(v && d <= 30) alerts.push(k.toUpperCase() + ' pentru ' + c.plate + ' expiră în ' + d + ' zile');
+    if(v && d <= 30) { const NM={rca:'asigurarea RCA',itp:'inspecția tehnică periodică (ITP)',rov:'rovinieta',ext:'extinctorul',trz:'trusa medicală'}; alerts.push((NM[k]||k) + ' pentru ' + c.plate + (d<0?' a expirat de '+Math.abs(d)+' zile':(d===0?' expiră azi':' expiră în ' + d + ' zile'))); }
   }));
 
   const eFirstQuestion = voiceHistory.length === 0;
@@ -189,7 +189,7 @@ async function askVoice(question) {
     ? 'ATENȚIE — alerte active: ' + alerts.join(', ') + '. Menționează acest lucru DOAR la acest prim răspuns, nu și la întrebările următoare.'
     : '';
 
-  const systemPrompt = `Ești un asistent auto pentru șoferii români. Răspunzi scurt și natural, ca într-o conversație normală — max 2-3 propoziții. NU te prezenta și NU menționa platforma la fiecare mesaj. NU repeta ce ai spus anterior. Vorbești simplu, fără markdown, fără liste. ${carContext}${alertContext ? ' ' + alertContext : ''}`;
+  const systemPrompt = `Ești un asistent auto pentru șoferii români. Răspunzi scurt și natural, ca într-o conversație normală — max 2-3 propoziții. NU te prezenta și NU menționa platforma la fiecare mesaj. NU repeta ce ai spus anterior. Vorbești simplu, fără markdown, fără liste. Răspunsul este citit cu voce tare: NU folosi prescurtări sau abrevieri (scrie „rovinieta”, „extinctorul”, „trusa medicală”, „inspecția tehnică periodică”, nu „ROV”, „EXT”, „TRZ”), scrie numerele cu litere unde sună natural, și grupează alertele pe scurt. ${carContext}${alertContext ? ' ' + alertContext : ''}`;
 
   let reply = '';
 

@@ -539,7 +539,7 @@ async function speakRomanian(text, gender = 'female', rate = 1.0, pitch = 0) {
   try {
     const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/tts', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': (typeof aaAuthHeader==='function' ? await aaAuthHeader() : '') },
       body: JSON.stringify({ text, voice: gender, rate, pitch })
     });
 
@@ -547,7 +547,7 @@ async function speakRomanian(text, gender = 'female', rate = 1.0, pitch = 0) {
       const data = await res.json();
       console.log('TTS response:', data.error || 'OK', 'has audio:', !!data.audio);
       if(data.audio) {
-        const audioSrc = 'data:audio/mp3;base64,' + data.audio;
+        const audioSrc = 'data:' + (data.mime||'audio/mpeg') + ';base64,' + data.audio;
         _ttsAudio = new Audio(audioSrc);
         _ttsAudio.play();
         return;
