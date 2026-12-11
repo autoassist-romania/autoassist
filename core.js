@@ -228,7 +228,7 @@ function _applySection(sec){
   if(!document.getElementById('sec-'+sec)) sec='dashboard';
   try{ _aaEnsureGuard(sec); }catch(e){}
   // Salvez pagina curentă (dacă userul e logat, nu pe landing)
-  if(sec !== 'landing') localStorage.setItem('aa_last_sec', sec);
+  if(sec !== 'landing') sessionStorage.setItem('aa_last_sec', sec);
   document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
   document.getElementById('sec-'+sec).classList.add('active');
@@ -883,7 +883,7 @@ function openCar(id) {
   if(mEl) { mEl.classList.add('active'); }
   window.scrollTo(0,0);
   try { _navStack.push('masina'); history.pushState({sec:'masina',idx:_navStack.length-1},'',location.pathname+'#masina'); } catch(e){}
-  localStorage.setItem('aa_last_sec','masina');
+  sessionStorage.setItem('aa_last_sec','masina');
 }
 
 function renderCarPage(car) {

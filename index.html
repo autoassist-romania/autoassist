@@ -21,7 +21,7 @@
   window.aaStartSec=function(){
     var g=null;
     try{ g=sessionStorage.getItem('aa_deeplink'); if(g) sessionStorage.removeItem('aa_deeplink'); }catch(e){}
-    return g || localStorage.getItem('aa_last_sec');
+    return g || sessionStorage.getItem('aa_last_sec');
   };
 })();
 // EARLY check - salvează hash OAuth înainte ca Service Worker să îl piardă
