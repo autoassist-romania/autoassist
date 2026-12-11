@@ -1093,6 +1093,7 @@ async function piataLoad(reset){
   if(countEl && totalCount !== null) countEl.textContent = `${window._piataRezultate.length} din ${totalCount} anunțuri`;
   if(moreBtn) moreBtn.style.display = (totalCount !== null && window._piataRezultate.length < totalCount) ? 'inline-block' : 'none';
 
+  if(typeof piataSimilarLoad==='function') piataSimilarLoad();
   if(typeof favLoadIds==='function' && !window._favLoaded){ window._favLoaded=true; favLoadIds(); }
   piataPopulateBrands();
   if(document.getElementById('piata-f-model')?.options.length <= 1) piataPopulateModels();

@@ -577,12 +577,16 @@ function showAnuntModal(a, opts) {
             <button onclick="anuntMsg('sms')" style="display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(79,125,255,0.15);border:1px solid rgba(79,125,255,0.3);color:var(--accent);font-weight:800;padding:14px;border-radius:12px;cursor:pointer;font-size:14px">💬 Trimite mesaj</button>
           </div>
           <button onclick="anuntMsg('wa')" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.3);color:#25d366;font-weight:800;padding:12px;border-radius:12px;cursor:pointer;font-size:14px">💬 WhatsApp</button>
+          ${(!opts.owner&&a.user_id)?`<button id="anunt-seller-btn" onclick="adSellerOpen()" style="display:none;width:100%;margin-top:8px;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:var(--t1);font-weight:800;padding:12px;border-radius:12px;cursor:pointer;font-size:14px">👤 Alte anunțuri ale vânzătorului</button>
+          <div id="anunt-seller-list" style="display:none;margin-top:10px"></div>`:''}
         </div>
+        ${a.id?`<div id="anunt-similar" style="padding:0 16px 18px"></div>`:''}
       </div>
     </div>`;
 
   document.body.insertAdjacentHTML('beforeend', html);
-  if(opts.owner) adFillStats(); else adTrack('view');
+  if(opts.owner) adFillStats(); else { adTrack('view'); adSellerInit(a); }
+  if(a.id && typeof adSimilarLoad==='function') adSimilarLoad(a);
   if(hasLL && typeof aaLoadLeaflet==='function'){
     aaLoadLeaflet().then(L=>{
       const el=document.getElementById('anunt-map'); if(!el) return;
@@ -791,4 +795,62 @@ async function adFillStats(){
   const els=[...document.querySelectorAll('.ad-stats[data-id]')]; if(!els.length) return;
   const st=await adLoadStats(els.map(e=>e.dataset.id));
   els.forEach(e=>{ e.innerHTML=adStatsHtml(st[e.dataset.id]); });
+}
+
+// ═══ ANUNȚURI SIMILARE + ALTE ANUNȚURI ALE VÂNZĂTORULUI ═══
+window._adMiniSets=[];
+function adMiniCards(rows){
+  const si=window._adMiniSets.push(rows)-1;
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">`+rows.map((r,i)=>{
+    const f=(r.fotos&&r.fotos[0])||r.foto||''; const t=((r.brand||'')+' '+(r.model||'')+' '+(r.year||'')).trim().replace(/[<>&"]/g,'');
+    return `<div onclick="showAnuntModal(window._adMiniSets[${si}][${i}])" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;overflow:hidden;cursor:pointer"><div style="height:90px;background:rgba(79,125,255,0.1);display:flex;align-items:center;justify-content:center;font-size:32px;overflow:hidden">${f?`<img src="${f}" loading="lazy" style="width:100%;height:100%;object-fit:cover">`:'🚗'}</div><div style="padding:8px 10px"><div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div><div style="font-size:10px;color:var(--t3);margin:2px 0">${r.km?Number(r.km).toLocaleString('ro-RO')+' km':''}${r.combustibil?' · '+String(r.combustibil).replace(/[<>&"]/g,''):''}</div><div style="font-size:14px;font-weight:900;color:var(--gold)">${Number(r.pret).toLocaleString('ro-RO')} €</div></div></div>`;
+  }).join('')+`</div>`;
+}
+async function adSimilarFetch(a,limit,excludeIds){
+  if(typeof supabaseClient==='undefined'||!supabaseClient) return [];
+  const pret=Number(a.pret)||0, an=Number(a.year)||0;
+  let q=supabaseClient.from('listings').select('*').eq('status','activ').order('created_at',{ascending:false}).limit(40);
+  if(a.brand) q=q.eq('brand',a.brand);
+  const {data}=await q; let rows=(data||[]).filter(r=>String(r.id)!==String(a.id)&&!(excludeIds||[]).includes(String(r.id)));
+  const sc=r=>{ let x=0; if(a.model&&r.model===a.model) x+=3; if(pret&&r.pret) x+=Math.max(0,2-Math.abs(r.pret-pret)/pret*4); if(an&&r.year) x+=Math.max(0,2-Math.abs(r.year-an)/3); if(a.combustibil&&r.combustibil===a.combustibil) x+=1; return x; };
+  rows.sort((m,n)=>sc(n)-sc(m));
+  return rows.slice(0,limit);
+}
+async function adSimilarLoad(a){
+  const el=document.getElementById('anunt-similar'); if(!el) return;
+  try{
+    const rows=await adSimilarFetch(a,6);
+    if(!rows.length||!document.getElementById('anunt-similar')) return;
+    el.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--t3);letter-spacing:1px;margin:6px 0 10px">🚗 ANUNȚURI SIMILARE</div>'+adMiniCards(rows);
+  }catch(e){}
+}
+async function adSellerFetch(a){
+  const {data}=await supabaseClient.from('listings').select('*').eq('user_id',a.user_id).eq('status','activ').order('created_at',{ascending:false}).limit(30);
+  return (data||[]).filter(r=>String(r.id)!==String(a.id));
+}
+async function adSellerInit(a){
+  if(!a||!a.id||!a.user_id||typeof supabaseClient==='undefined'||!supabaseClient) return;
+  try{
+    const rows=await adSellerFetch(a); const b=document.getElementById('anunt-seller-btn');
+    if(!b||!rows.length) return;
+    window._adSellerRows=rows; b.style.display='flex'; b.textContent='👤 Alte anunțuri ale vânzătorului ('+rows.length+')';
+  }catch(e){}
+}
+function adSellerOpen(){
+  const l=document.getElementById('anunt-seller-list'); const rows=window._adSellerRows; if(!l||!rows) return;
+  if(l.style.display==='block'){ l.style.display='none'; return; }
+  l.innerHTML=adMiniCards(rows); l.style.display='block'; l.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+// similare în josul Pieței Auto (după marca căutată / filtrată)
+async function piataSimilarLoad(){
+  const el=document.getElementById('piata-similar'); if(!el) return;
+  const rez=window._piataRezultate||[]; const fb=document.getElementById('piata-f-brand')?.value||'';
+  const ref=rez[0]; const brand=fb||(ref&&ref.brand); const q=(document.getElementById('piata-search')?.value||'').trim();
+  if(!brand||(!fb&&!q)){ el.innerHTML=''; return; }
+  try{
+    const base=ref||{brand}; base.brand=brand;
+    const rows=await adSimilarFetch(base,6,rez.map(r=>String(r.id)));
+    if(!rows.length){ el.innerHTML=''; return; }
+    el.innerHTML='<div style="font-size:14px;font-weight:800;margin:22px 0 10px">🚗 Anunțuri similare care te-ar putea interesa</div>'+adMiniCards(rows);
+  }catch(e){}
 }
