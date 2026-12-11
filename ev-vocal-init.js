@@ -229,7 +229,7 @@ async function askVoice(question) {
           'Content-Type': 'application/json',
           'Authorization': await aaAuthHeader()
         },
-        body: JSON.stringify({ question, systemPrompt, messages: voiceHistory, system: systemPrompt, tech: true })
+        body: JSON.stringify({ question, systemPrompt, messages: voiceMessages, system: systemPrompt, tech: true })
       });
       if(res.ok) {
         const data = await res.json();
