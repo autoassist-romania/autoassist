@@ -384,6 +384,14 @@ window.addEventListener('popstate',function(e){
   let sec=(e.state&&e.state.sec)?e.state.sec:'dashboard';
   // b) am ajuns la intrarea de dinaintea aplicației (landing) cu user logat = încercare de ieșire
   if(sec==='landing' && typeof currentUser!=='undefined' && currentUser){
+    // dacă nu ești pe Acasă, Înapoi te duce întâi pe Acasă (nu spre ieșire)
+    var _act=_aaCurSec();
+    if(_act!=='dashboard' && _act!=='landing'){
+      _navStack=['dashboard'];
+      try{ history.pushState({sec:'dashboard',idx:0},'',window.location.pathname); }catch(er){}
+      _applySection('dashboard');
+      return;
+    }
     var now=Date.now();
     if(now-_aaLastExit<2000){ _aaLastExit=0; try{ history.back(); }catch(er){} return; }
     _aaLastExit=now;

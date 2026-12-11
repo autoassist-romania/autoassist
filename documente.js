@@ -529,7 +529,7 @@ function delAltDoc(id) {
 let _ttsAudio = null;
 
 function stopVoice() {
-  _ttsSeq++;
+  _ttsSeq++; _ttsActive = false;
   if(_ttsAudio) { _ttsAudio.pause(); _ttsAudio.currentTime = 0; _ttsAudio = null; }
   window.speechSynthesis && window.speechSynthesis.cancel();
 }
@@ -554,10 +554,14 @@ function _ttsSplit(text){
   if(!m || m[0].length>=t.length-10) return [t];
   return [m[0].trim(), t.slice(m[0].length).trim()];
 }
-let _ttsSeq = 0;
+let _ttsSeq = 0, _ttsActive = false;
 async function speakRomanian(text, gender = 'female', rate = 1.0, pitch = 0) {
   stopVoice();
   const my = ++_ttsSeq;
+  _ttsActive = true;
+  try { await _speakRun(my, text, gender, rate, pitch); } finally { if(my === _ttsSeq) _ttsActive = false; }
+}
+async function _speakRun(my, text, gender, rate, pitch) {
   const parts = _ttsSplit(text);
   const jobs = parts.map(p => _ttsFetch(p, gender, rate, pitch));
   let any = false;
@@ -630,6 +634,7 @@ function setVoiceGender(gender, save = true) {
 function setVoice() {}
 
 function testVoice() {
+  if(_ttsActive){ stopVoice(); return; } // a doua apăsare oprește
   const rate = parseFloat(document.getElementById("voice-rate")?.value || "1.0");
   const pitch = parseFloat(document.getElementById("voice-pitch")?.value || "0");
   const gender = localStorage.getItem("voice-gender") || "female";
