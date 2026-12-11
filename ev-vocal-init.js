@@ -129,6 +129,7 @@ function toggleMic() {
   };
 
   rec.onerror = function(e) {
+    if(e.error==='aborted'||e.error==='no-speech') return;
     showNotification('Eroare microfon', e.error === 'not-allowed' ? 'Permite accesul la microfon în browser!' : 'Eroare: ' + e.error);
     micActive = false;
     btn.style.background = 'linear-gradient(135deg,var(--accent),var(--accent2))';
