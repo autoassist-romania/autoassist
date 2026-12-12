@@ -854,6 +854,8 @@ async function vanzLoadLista(){
         <div style="font-size:13px;font-weight:700">${a.brand||''} ${a.model||''} ${a.year||''}</div>
         ${a.status==='in_asteptare'
           ? '<span style="background:rgba(255,200,60,0.15);color:var(--gold);font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px">ÎN AȘTEPTARE PLATĂ</span>'
+          : a.status==='vandut'
+          ? '<span style="background:rgba(220,38,38,0.18);color:#ff6b6b;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px">✅ VÂNDUTĂ</span>'
           : a.status==='expirat'
           ? '<span style="background:rgba(255,59,59,0.12);color:#ff3b3b;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px">EXPIRAT</span>'
           : `<span style="background:rgba(0,232,154,0.15);color:var(--green);font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px">${a.promo_active?'⭐ PROMOVAT':'ACTIV'}</span>`}
@@ -863,11 +865,12 @@ async function vanzLoadLista(){
       <div style="font-size:11px;color:var(--t3);margin-top:2px">📍 ${a.judet||'România'} · ${a.data||''}${a.status==='activ'&&a.expires_at?` · expiră ${new Date(a.expires_at).toLocaleDateString('ro-RO')}`:''}</div><div style="margin-top:5px">${aaCountdown(a)}${a.status==='activ'&&(a.pachet==='plus'||a.pachet==='pro')?` · 🔄 reactualizat de ${a.bump_count||0}×`:''}</div>
       ${a.status==='activ'?`<div class="ad-stats" data-id="${a.id}" style="margin-top:8px"></div>`:''}
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-        ${a.status==='expirat' ? `<button onclick="vanzReinnoieste('${a.id}')" style="flex:1 1 100%;font-size:12px;font-weight:800;padding:8px;background:rgba(0,232,154,0.15);color:var(--green);border:none;border-radius:8px;cursor:pointer">🔄 Reînnoiește anunțul</button>` : ''}
+        ${a.status==='expirat' ? `<button onclick="vanzReinnoieste('${a.id}')" style="flex:1 1 100%;font-size:12px;font-weight:800;padding:8px;background:rgba(0,232,154,0.15);color:var(--green);border:none;border-radius:8px;cursor:pointer">${(currentUser&&currentUser.app_metadata&&currentUser.app_metadata.partner===true)?'🔄 Prelungește gratuit (90 de zile)':'🔄 Reînnoiește anunțul'}</button>` : ''}
+        ${a.status==='activ' ? `<button onclick="vanzVandutOpen('${a.id}')" style="flex:1 1 100%;font-size:12px;font-weight:800;padding:8px;background:rgba(220,38,38,0.13);color:#ff6b6b;border:none;border-radius:8px;cursor:pointer">✅ Marchează ca vândută</button>` : ''}
         ${a.status==='in_asteptare' ? `<button onclick="vanzPlateste('${a.id}')" style="flex:1 1 100%;font-size:12px;font-weight:800;padding:8px;background:rgba(255,200,60,0.15);color:var(--gold);border:none;border-radius:8px;cursor:pointer">💳 Plătește și publică</button>` : ''}
         ${a.status==='activ' ? `<button onclick="vanzExtindeOpen('${a.id}')" style="flex:1 1 100%;font-size:12px;font-weight:800;padding:8px;background:rgba(255,200,60,0.15);color:var(--gold);border:none;border-radius:8px;cursor:pointer">${a.pachet==='pro'?'🔄 Prelungește anunțul':'⭐ Prelungește / Promovează'}</button>` : ''}
         <button onclick="showAnuntModal((window._vanzLista||[]).find(x=>String(x.id)==='${a.id}'),{owner:true})" style="flex:1;font-size:11px;font-weight:700;padding:6px;background:rgba(255,255,255,0.06);color:var(--t2);border:none;border-radius:6px;cursor:pointer">👁️ Vezi</button>
-        <button onclick="vanzEditeaza('${a.id}')" style="flex:1;font-size:11px;font-weight:700;padding:6px;background:rgba(79,125,255,0.12);color:var(--accent);border:none;border-radius:6px;cursor:pointer">✏️ Modifică</button>
+        ${a.status==='vandut'?'':`<button onclick="vanzEditeaza('${a.id}')" style="flex:1;font-size:11px;font-weight:700;padding:6px;background:rgba(79,125,255,0.12);color:var(--accent);border:none;border-radius:6px;cursor:pointer">✏️ Modifică</button>`}
         <button onclick="vanzSterge('${a.id}')" style="flex:1;font-size:11px;font-weight:700;padding:6px;background:rgba(255,59,59,0.1);color:#ff3b3b;border:none;border-radius:6px;cursor:pointer">🗑️ Șterge</button>
       </div>
     </div>`).join('');
@@ -943,7 +946,36 @@ async function vanzFbSkip(){
 }
 function vanzSterge(id){
   const a=(window._vanzLista||[]).find(x=>String(x.id)===String(id))||{};
+  if(a.status==='vandut'){ if(confirm('Ștergi definitiv anunțul vândut?')) vanzStergeDo(id); return; }
   vanzFeedbackOpen(a,id);
+}
+// ═══ MARCHEAZĂ CA VÂNDUTĂ: anunțul se dezactivează, rămâne 2 zile cu banner „VÂNDUT” pentru toți (inclusiv la favorite) ═══
+function vanzVandutOpen(id){
+  const a=(window._vanzLista||[]).find(x=>String(x.id)===String(id))||{};
+  document.getElementById('mo-vandut')?.remove();
+  const titlu=_fbEsc(((a.brand||'')+' '+(a.model||'')+' '+(a.year||'')).trim()||'Anunțul tău');
+  document.body.insertAdjacentHTML('beforeend',`<div id="mo-vandut" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99990;display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.remove()">
+    <div style="background:var(--s1);border:1px solid var(--b2);border-radius:18px;max-width:440px;width:100%;padding:20px">
+      <div style="font-size:18px;font-weight:900;margin-bottom:4px">✅ Mașina a fost vândută?</div>
+      <div style="font-size:13px;color:var(--t3);margin-bottom:10px">${titlu}</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:14px">Anunțul se dezactivează și rămâne 2 zile cu banner „VÂNDUT”, inclusiv la cei care l-au salvat la favorite. După 2 zile dispare din pagina publică.</div>
+      <button onclick="vanzVandutGo('${id}','vandut_autoassist')" style="width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:12px;border:1.5px solid var(--b2);background:var(--s2);color:var(--t1);font-weight:700;font-size:14px;cursor:pointer">✅ Vândută prin AutoAssist</button>
+      <button onclick="vanzVandutGo('${id}','vandut_altundeva')" style="width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:12px;border:1.5px solid var(--b2);background:var(--s2);color:var(--t1);font-weight:700;font-size:14px;cursor:pointer">🤝 Vândută în altă parte</button>
+      <button onclick="document.getElementById('mo-vandut').remove()" class="btn btn-ghost btn-full" style="margin-top:4px">Renunț</button>
+    </div></div>`);
+}
+async function vanzVandutGo(id,outcome){
+  if(!(supabaseClient&&currentUser)) return;
+  const a=(window._vanzLista||[]).find(x=>String(x.id)===String(id))||{};
+  const r=await supabaseClient.rpc('listing_mark_sold',{p_id:String(id)});
+  if(r.error||!r.data){ showNotification('⚠️ Eroare','Nu am putut marca anunțul ca vândut: '+((r.error&&r.error.message)||'')); return; }
+  try{
+    const zile=a.created_at?Math.max(0,Math.round((Date.now()-new Date(a.created_at))/864e5)):null;
+    await supabaseClient.from('listing_feedback').insert({user_id:currentUser.id,listing_id:String(id),outcome:outcome,brand:a.brand||null,model:a.model||null,year:a.year?Number(a.year):null,pret:a.pret?Number(a.pret):null,zile_active:zile,pachet:a.pachet||null});
+  }catch(e){}
+  document.getElementById('mo-vandut')?.remove();
+  await vanzLoadLista();
+  showNotification('✅ Marcat ca vândut','Anunțul rămâne 2 zile cu banner „VÂNDUT”, apoi dispare din pagina publică.');
 }
 
 // ═══ PIAȚA AUTO — pagină separată, cu căutare, filtre și toate anunțurile active ═══
@@ -1026,7 +1058,7 @@ async function piataLoad(reset){
 
   if(typeof supabaseClient !== 'undefined'){
     try {
-      let query = supabaseClient.from('listings').select('*', { count: 'exact' }).eq('status','activ');
+      let query = supabaseClient.from('listings').select('*', { count: 'exact' }).in('status',['activ','vandut']).order('status',{ ascending: true });
       if(window._piataMine && typeof currentUser!=='undefined' && currentUser) query = query.eq('user_id', currentUser.id);
       if(q) query = query.or(`brand.ilike.%${q}%,model.ilike.%${q}%`);
       if(brand) query = query.eq('brand', brand);
@@ -1097,6 +1129,7 @@ async function piataLoad(reset){
     return `<div class="piata-row" onclick="showAnuntModal(window._piataRezultate[${idx}])" style="display:flex;gap:0;background:rgba(255,255,255,0.04);border:1px solid ${a.promo_active?'rgba(245,197,66,0.55)':'rgba(255,255,255,0.08)'};border-radius:12px;overflow:hidden;cursor:pointer;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,0.07)'" onmouseout="this.style.background='rgba(255,255,255,0.04)'">
       <div class="piata-row-img" style="width:210px;min-height:150px;flex-shrink:0;background:linear-gradient(135deg,rgba(79,125,255,0.12),rgba(200,150,12,0.08));display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
         ${foto?`<img src="${foto}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:`<div style="font-size:54px">${emoji}</div>`}
+        ${a.status==='vandut'&&typeof aaSoldBanner==='function'?aaSoldBanner(20):''}
         ${(a.id&&!esteAlMeu&&typeof favHeartHtml==='function')?`<div style="position:absolute;top:8px;right:8px;z-index:2">${favHeartHtml(a.id,34)}</div>`:''}
         ${nFoto>1?`<div style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.7);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px">📷 ${nFoto}</div>`:''}
       </div>

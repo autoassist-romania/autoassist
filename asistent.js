@@ -374,7 +374,8 @@ async function loadDashVanzari(){
       const {data,error}=await supabaseClient
         .from('listings')
         .select('*')
-        .eq('status','activ')
+        .in('status',['activ','vandut'])
+        .order('status',{ascending:true})
         .order('created_at',{ascending:false})
         .limit(6);
       if(!error && data){ anunturi=data; _sbOk=true; }
@@ -411,7 +412,8 @@ async function loadDashVanzari(){
       return `<div onclick="showAnuntModal(window._dashAnunturi[${ai}])" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform 0.2s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
         <div style="aspect-ratio:4/3;background:linear-gradient(135deg,rgba(79,125,255,0.12),rgba(200,150,12,0.08));display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
           ${(a.fotos&&a.fotos[0])||a.foto?`<img src="${(a.fotos&&a.fotos[0])||a.foto}" style="width:100%;height:100%;object-fit:cover">`:`<div style="font-size:52px">${emoji}</div>`}
-          ${esteAlMeu?`<div style="position:absolute;top:8px;left:8px;background:rgba(79,125,255,0.9);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:10px">AL MEU</div>`:''}
+          ${esteAlMeu?`<div style="position:absolute;top:8px;left:8px;background:rgba(79,125,255,0.9);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:10px;z-index:4">AL MEU</div>`:''}
+          ${a.status==='vandut'?aaSoldBanner(16):''}
         </div>
         <div style="padding:9px 11px 11px">
           <div style="font-size:13px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a.brand||''} ${a.model||''}</div>
@@ -449,6 +451,7 @@ function showSeasonalAlert() {
 }
 
 
+function aaSoldBanner(sz){ return '<div style="position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;background:rgba(0,0,0,.38)"><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);width:150%;text-align:center;background:rgba(220,38,38,.93);color:#fff;font-weight:900;letter-spacing:3px;font-size:'+(sz||22)+'px;padding:6px 0;box-shadow:0 2px 12px rgba(0,0,0,.5)">VÂNDUT</div></div>'; }
 function showAnuntModal(a, opts) {
   if(!a) return;
   opts = opts || {};
@@ -477,7 +480,7 @@ function showAnuntModal(a, opts) {
   const html = `
     <div id="mo-anunt" style="position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9999;overflow-y:auto;padding:20px 16px" onclick="if(event.target===this)document.getElementById('mo-anunt').remove()">
       <div style="background:var(--s1);border:1px solid var(--b2);border-radius:20px;max-width:680px;margin:0 auto;position:relative" onclick="event.stopPropagation()">
-        ${(a.id&&a.status==='activ'&&!opts.owner)?`<div style="position:absolute;top:12px;right:54px;z-index:1">${favHeartHtml(a.id,34)}</div>`:''}
+        ${(a.id&&(a.status==='activ'||a.status==='vandut')&&!opts.owner)?`<div style="position:absolute;top:12px;right:54px;z-index:5">${favHeartHtml(a.id,34)}</div>`:''}
         <button onclick="document.getElementById('mo-anunt').remove()" style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.5);border:none;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;z-index:1">×</button>
         ${opts.owner?`<div style="padding:14px 16px;background:linear-gradient(135deg,rgba(79,125,255,0.18),rgba(124,92,252,0.1));border-radius:20px 20px 0 0;border-bottom:1px solid var(--b2)">
           <div style="font-size:13px;font-weight:800;margin-bottom:2px">👁️ Previzualizare — așa văd cumpărătorii anunțul tău</div>
@@ -487,6 +490,7 @@ function showAnuntModal(a, opts) {
             <button onclick="anuntOwnerAct('edit')" style="flex:1;min-width:110px;padding:9px;background:rgba(79,125,255,0.2);color:var(--accent);border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">✏️ Modifică</button>
             <button onclick="anuntOwnerAct('delete')" style="flex:1;min-width:110px;padding:9px;background:rgba(255,59,59,0.12);color:#ff3b3b;border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">🗑️ Șterge</button>
             ${a.status==='activ'?`<button onclick="anuntOwnerAct('extend')" style="flex:1 1 100%;padding:9px;background:rgba(255,200,60,0.18);color:var(--gold);border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">⭐ Prelungește / Promovează</button>`:''}
+            ${a.status==='activ'?`<button onclick="anuntOwnerAct('sold')" style="flex:1 1 100%;padding:9px;background:rgba(220,38,38,0.15);color:#ff6b6b;border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">✅ Marchează ca vândută</button>`:''}
             <button onclick="anuntOwnerAct('market')" style="flex:1;min-width:110px;padding:9px;background:rgba(255,255,255,0.08);color:var(--t1);border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">🚗 În Piața Auto</button>
           </div>
         </div>`:''}
@@ -494,6 +498,7 @@ function showAnuntModal(a, opts) {
         <!-- GALERIE POZE -->
         <div style="border-radius:20px 20px 0 0;overflow:hidden;background:#000;position:relative">
           <div style="height:280px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative" onclick="anuntLbOpen()">
+            ${a.status==='vandut'?aaSoldBanner(28):''}
             <img id="anunt-modal-img" src="${fotos.length?fotos[0]:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1 1%22/>'}" style="width:100%;height:100%;object-fit:${fotos.length?'cover':'contain'}">
             ${!fotos.length?`<div style="position:absolute;font-size:80px">🚗</div>`:''}
             ${fotos.length>1?`<div style="position:absolute;bottom:12px;right:12px;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;padding:3px 10px;border-radius:10px" id="anunt-modal-count">1/${fotos.length}</div>`:''}
@@ -566,6 +571,7 @@ function showAnuntModal(a, opts) {
             <div style="font-size:10px;color:var(--t3);margin-top:8px">#publicitate · Link de afiliere: AutoAssist poate primi un comision, fără cost pentru tine. Poți folosi și codul <strong style="color:var(--amber)">AUTOASSIST</strong> direct pe carvertical.com</div>
           </div>
 
+          ${a.status==='vandut'?`<div style="padding:16px;background:rgba(220,38,38,0.12);border:1px solid rgba(220,38,38,0.4);border-radius:12px;text-align:center;margin-bottom:8px"><div style="font-size:16px;font-weight:900;color:#ff6b6b">🚫 Această mașină a fost vândută</div><div style="font-size:12px;color:var(--t3);margin-top:4px">Anunțul nu mai este disponibil. Caută alte mașini în Piața Auto.</div><button onclick="document.getElementById('mo-anunt').remove();goTo('piata')" class="btn btn-primary btn-sm" style="margin-top:10px">🚗 Vezi alte mașini</button></div>`:`
           <!-- CONTACT -->
           <div style="font-size:13px;font-weight:700;color:var(--t3);letter-spacing:1px;margin-bottom:10px">📞 CONTACT VÂNZĂTOR</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
@@ -575,6 +581,7 @@ function showAnuntModal(a, opts) {
           <button onclick="anuntMsg('wa')" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.3);color:#25d366;font-weight:800;padding:12px;border-radius:12px;cursor:pointer;font-size:14px">💬 WhatsApp</button>
           ${(!opts.owner&&a.user_id)?`<button id="anunt-seller-btn" onclick="adSellerOpen()" style="display:none;width:100%;margin-top:8px;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:var(--t1);font-weight:800;padding:12px;border-radius:12px;cursor:pointer;font-size:14px">👤 Alte anunțuri ale vânzătorului</button>
           <div id="anunt-seller-list" style="display:none;margin-top:10px"></div>`:''}
+          `}
         </div>
         ${a.id?`<div id="anunt-similar" style="padding:0 16px 18px"></div>`:''}
       </div>
@@ -620,6 +627,7 @@ function anuntOwnerAct(what){
   const a=window._anuntCur; if(!a) return;
   document.getElementById('mo-anunt')?.remove();
   if(what==='market'){ goTo('piata'); return; }
+  if(what==='sold'){ const inV=(location.hash||'').indexOf('vanzare')>=0; const go=()=>{ window._vanzLista=(window._vanzLista||[]).filter(x=>String(x.id)!==String(a.id)).concat([a]); vanzVandutOpen(a.id); }; if(inV) go(); else { goTo('vanzare'); setTimeout(go,300); } return; }
   if(what==='extend'){ const inV=(location.hash||'').indexOf('vanzare')>=0; const go=()=>{ window._vanzLista=(window._vanzLista||[]).filter(x=>String(x.id)!==String(a.id)).concat([a]); vanzExtindeOpen(a.id); }; if(inV) go(); else { goTo('vanzare'); setTimeout(go,300); } return; }
   const inVanz=(location.hash||'').indexOf('vanzare')>=0;
   const run=()=>{
@@ -769,7 +777,7 @@ async function favLoadPage(){
     const t=((a.brand||'')+' '+(a.model||'')+' '+(a.year||'')).trim().replace(/[<>&"]/g,'');
     const sub=[a.km?Number(a.km).toLocaleString('ro-RO')+' km':'',a.combustibil,a.cutie_viteze,[a.localitate,a.judet].filter(Boolean).join(', ')].filter(Boolean).join(' · ').replace(/[<>&"]/g,'');
     return `<div onclick="showAnuntModal(window._favRows[${i}])" style="display:flex;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;overflow:hidden;cursor:pointer;margin-bottom:10px">
-      <div style="width:130px;min-height:100px;flex-shrink:0;background:rgba(79,125,255,0.1);position:relative;display:flex;align-items:center;justify-content:center">${foto?`<img src="${foto}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:'<span style="font-size:40px">🚗</span>'}</div>
+      <div style="width:130px;min-height:100px;flex-shrink:0;background:rgba(79,125,255,0.1);position:relative;display:flex;align-items:center;justify-content:center">${foto?`<img src="${foto}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:'<span style="font-size:40px">🚗</span>'}${a.status==='vandut'?aaSoldBanner(14):''}</div>
       <div style="flex:1;min-width:0;padding:10px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:4px">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="font-size:15px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t}</div>${favHeartHtml(a.id,34)}</div>
         <div style="font-size:11px;color:var(--t3)">${sub}</div>
