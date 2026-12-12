@@ -495,7 +495,35 @@ function vanzExtindeOpen(id){
   if(a.status==='expirat'){ vanzReinnoieste(id); return; }
   if(a.status!=='activ'){ if(typeof showNotification==='function') showNotification('Anunț în așteptare','Plătește mai întâi publicarea anunțului.'); return; }
   _extId=id; _extPk=a.pachet||'start';
+  if(typeof currentUser!=='undefined' && currentUser && currentUser.app_metadata && currentUser.app_metadata.partner===true){ vanzPartnerExtOpen(a); return; }
   vanzExtRender(a);
+}
+// Cont Partener: prelungirea la 90 de zile e gratuită; promovarea e plătită, separat
+function vanzPartnerExtOpen(a){
+  document.getElementById('mo-pext')?.remove();
+  const titlu=`${a.brand||''} ${a.model||''} ${a.year||''}`.trim();
+  const exp=a.expires_at?new Date(a.expires_at).toLocaleDateString('ro-RO'):'';
+  document.body.insertAdjacentHTML('beforeend',`
+  <div id="mo-pext" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)document.getElementById('mo-pext').remove()">
+    <div style="background:var(--s1);border:1px solid var(--b2);border-radius:18px;max-width:440px;width:100%;padding:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div style="font-size:17px;font-weight:800">🔄 Prelungește anunțul</div>
+        <button onclick="document.getElementById('mo-pext').remove()" style="background:none;border:none;color:var(--t3);font-size:22px;cursor:pointer">×</button>
+      </div>
+      <div style="font-size:12px;color:var(--t3);margin-bottom:14px">${_rEsc(titlu)}${exp?' — activ până pe '+exp:''}</div>
+      <button class="btn btn-primary btn-full" onclick="vanzPartnerExtGo('${a.id}')" style="padding:13px;font-size:14px">✅ Prelungește gratuit cu 90 de zile</button>
+      <div style="font-size:11px;color:var(--t3);margin:6px 0 14px">Prelungirea la 90 de zile este gratuită în contul Partener. Noua valabilitate se numără de azi.</div>
+      <button class="btn btn-ghost btn-full" onclick="document.getElementById('mo-pext').remove();_extId='${a.id}';_extPk='${a.pachet||'start'}';vanzExtRender((window._vanzLista||[]).find(x=>String(x.id)==='${a.id}'))" style="padding:11px;font-size:13px">⭐ Promovare anunț (plătită, la prețul din platformă)</button>
+    </div>
+  </div>`);
+}
+async function vanzPartnerExtGo(id){
+  if(!(supabaseClient && currentUser)) return;
+  const pr=await supabaseClient.rpc('partner_extend_listing',{p_id:String(id)});
+  if(pr.error||!pr.data){ showNotification('⚠️ Eroare','Nu am putut prelungi anunțul: '+((pr.error&&pr.error.message)||'')); return; }
+  document.getElementById('mo-pext')?.remove();
+  await vanzLoadLista();
+  showNotification('✅ Anunț prelungit','Prelungire gratuită: încă 90 de zile de azi.');
 }
 function vanzExtPick(k){ _extPk=k; vanzExtRender((window._vanzLista||[]).find(x=>String(x.id)===String(_extId))); }
 function vanzExtRender(a){
@@ -542,6 +570,7 @@ let _renewId=null, _renewPk='start';
 function vanzReinnoieste(id){
   const a=(window._vanzLista||[]).find(x=>String(x.id)===String(id));
   _renewId=id; _renewPk=(a&&a.pachet)||'start';
+  if(typeof currentUser!=='undefined' && currentUser && currentUser.app_metadata && currentUser.app_metadata.partner===true){ vanzRenewGo(); return; }
   vanzRenewRender(a);
 }
 function vanzRenewPick(k){ _renewPk=k; vanzRenewRender((window._vanzLista||[]).find(x=>String(x.id)===String(_renewId))); }
