@@ -1609,15 +1609,8 @@ async function mntExtractParts(mode){
 function dashHintRender(){
   var t=document.getElementById('dash-config-hint-txt'), b=document.getElementById('dash-config-hint-btn');
   if(!t||!b) return;
-  var prem=false; try{ prem=isPremium(); }catch(e){}
-  if(prem){
-    t.innerHTML='🎛️ <strong style="color:var(--text)">Poți alege ce funcții apar pe această pagină.</strong> Le bifezi sau le debifezi din Setări → Configurare Dashboard.';
-    b.textContent='Deschide Setări →';
-    b.onclick=function(){ goTo('setari'); setTimeout(function(){var e=document.getElementById('dash-config-list');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'center'});},350); };
-  } else {
-    t.innerHTML='🎛️ <strong style="color:var(--text)">Pentru configurarea dashboardului este necesar Premium.</strong> Cu Premium alegi ce funcții apar pe această pagină.';
-    b.textContent='Vezi Premium →';
-    b.onclick=function(){ showUpgradeModal('dash'); };
-  }
+  t.innerHTML='🎛️ <strong style="color:var(--text)">Poți alege ce funcții apar pe această pagină.</strong> Le bifezi sau le debifezi din Setări → Configurare Dashboard.';
+  b.textContent='Deschide Setări →';
+  b.onclick=function(){ goTo('setari'); setTimeout(function(){var e=document.getElementById('dash-config-list');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'center'});},350); };
 }
 document.addEventListener('DOMContentLoaded',function(){ setTimeout(dashHintRender,800); setTimeout(dashHintRender,3000); });
