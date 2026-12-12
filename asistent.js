@@ -26,6 +26,13 @@ function confAst(){
 }
 
 // ═══ CLAUDE API AGENTS ═══
+// Formatare sigură pentru răspunsurile agenților: escapează HTML, **text** → îngroșat, liste cu "- "
+function aaFmtMsg(t){
+  t=String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  t=t.replace(/\*\*([^*\n]+?)\*\*/g,'<strong>$1</strong>');
+  t=t.replace(/^[ \t]*[-*] +/gm,'• ');
+  return t.split('\n').join('<br>');
+}
 async function loadAgentHistory(agent, returnHTML=false) {
   let histData = [];
   
@@ -57,9 +64,9 @@ async function loadAgentHistory(agent, returnHTML=false) {
   
   const html = histData.length > 0 ? histData.map(m => {
     if(m.role === 'user') {
-      return `<div class="msg user"><div class="mav user">👤</div><div class="mb"><div class="mn" style="text-align:right">Tu</div><div class="mbu">${m.content}</div></div></div>`;
+      return `<div class="msg user"><div class="mav user">👤</div><div class="mb"><div class="mn" style="text-align:right">Tu</div><div class="mbu">${aaFmtMsg(m.content)}</div></div></div>`;
     } else {
-      const fmt = m.content.split('\n').join('<br>');
+      const fmt = aaFmtMsg(m.content);
       return `<div class="msg ai"><div class="mav ai">${AGENT_ICONS[curAgent]||"🤖"}</div><div class="mb"><div class="mn">${AGENT_NAMES[agent]}</div><div class="mbu">${fmt}</div></div></div>`;
     }
   }).join('') : '';
@@ -272,7 +279,7 @@ async function sendMsg(){
   
   chatHistory.push({role:'user', content: directWeather ? `${txt}\n\n[Vreme actuală ${weatherCity}: ${directWeather}]` : txt});
   try{
-    const _esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').split('\n').join('<br>');
+    const _esc=aaFmtMsg;
     const reply=await aaChatStream({
       messages:chatHistory.slice(-14),
       system:buildAgentPrompt(curAgent),
@@ -282,7 +289,7 @@ async function sendMsg(){
     });
     chatHistory.push({role:'assistant',content:reply});
     const t=document.getElementById(tid);
-    if(t)t.querySelector('.mbu').innerHTML=reply.replace(/&/g,'&amp;').replace(/</g,'&lt;').split('\n').join('<br>');
+    if(t)t.querySelector('.mbu').innerHTML=aaFmtMsg(reply);
     showApiSt('✅ Agent conectat și activ cu Claude API','var(--green)');
     
     // Save to localStorage always (backup)
