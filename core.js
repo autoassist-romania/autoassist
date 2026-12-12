@@ -1878,11 +1878,19 @@ var INVITE_BASE='https://www.autoassist.ro/';
 var INVITE_URL=INVITE_BASE+'?utm_source=invite&utm_medium=share';
 function inviteUrlFor(code){ return code ? INVITE_BASE+'?ref='+encodeURIComponent(code)+'&utm_source=invite&utm_medium=share' : INVITE_BASE+'?utm_source=invite&utm_medium=share'; }
 function inviteDefaultText(){
-  return 'Folosesc AutoAssist, aplicația pentru șoferi: îmi amintește când expiră RCA, ITP și rovinieta, are garaj virtual și asistent AI pentru mașină. E gratuită. Încearc-o: '+INVITE_URL;
+  return 'Salut! Folosesc AutoAssist, aplicația românească pentru șoferi, și cred că ți-ar fi utilă și ție. E gratuită și ai totul într-un singur loc:\n'
+   +'🚗 Garaj virtual cu alerte pentru RCA, ITP și rovinietă, înainte să expire\n'
+   +'🛡️ Reînnoire RCA și rovinietă direct din aplicație\n'
+   +'🔧 Jurnal service, costuri și reminder-uri pentru ulei, filtre, distribuție\n'
+   +'🧩 Piese auto și verificare istoric mașină înainte de cumpărare\n'
+   +'🏷️ Anunțuri auto pentru vânzare și cumpărare\n'
+   +'🤖 Asistenți AI pentru mașină, legislație și documente\n'
+   +'⛽ Prețuri carburant și stații EV pe hartă\n'
+   +'Încearc-o aici: '+INVITE_URL;
 }
 async function referralSync(){
   try{
-    if(!window.supabaseClient || !currentUser) return null;
+    if(typeof supabaseClient==='undefined' || !supabaseClient || !currentUser) return null;
     var stored=''; try{ stored=localStorage.getItem('aa_ref')||''; }catch(e){}
     var before=window._refState||null;
     var r=await supabaseClient.rpc('referral_sync',{p_code:stored||null});
@@ -1930,7 +1938,7 @@ function inviteShare(kind){
   var plain=txt.replace(url,'').trim();
   if(kind==='wa') window.open('https://wa.me/?text='+enc,'_blank','noopener');
   else if(kind==='sms') window.location.href='sms:?&body='+enc;
-  else if(kind==='mail') window.location.href='mailto:?subject='+encodeURIComponent('Încearcă AutoAssist, aplicația pentru șoferi')+'&body='+enc;
+  else if(kind==='mail') return inviteSendEmail(txt);
   else if(kind==='tg') window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(plain),'_blank','noopener');
   else if(kind==='fb') window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url)+'&quote='+encodeURIComponent(plain),'_blank','noopener');
   else if(kind==='native'&&navigator.share) navigator.share({title:'AutoAssist',text:plain,url:url}).catch(function(){});
@@ -1939,6 +1947,28 @@ function inviteShare(kind){
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){ if(t){t.select();document.execCommand('copy');done();} });
     else if(t){ t.select(); try{document.execCommand('copy');}catch(e){} done(); }
   }
+}
+
+async function inviteSendEmail(txt){
+  var msg=document.getElementById('invite-msg'), inp=document.getElementById('invite-to'), btn=document.getElementById('invite-mail-btn');
+  var say=function(x,ok){ if(msg){ msg.textContent=x; msg.style.color=ok?'var(--green)':'var(--red)'; } };
+  var to=(inp&&inp.value||'').trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){ say('Scrie emailul prietenului în câmpul de sus.',false); if(inp) inp.focus(); return; }
+  if(typeof supabaseClient==='undefined' || !supabaseClient || !currentUser){ say('Intră în cont ca să trimiți invitația pe email.',false); return; }
+  if(btn){ btn.disabled=true; btn.dataset.t=btn.textContent; btn.textContent='Se trimite…'; }
+  try{
+    var sess=await supabaseClient.auth.getSession();
+    var tok=sess&&sess.data&&sess.data.session&&sess.data.session.access_token;
+    var code=(window._refState&&window._refState.code)||'';
+    var res=await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/invite-email',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({to:to,text:txt,ref:code})});
+    var j={}; try{ j=await res.json(); }catch(e){}
+    if(res.ok&&j.ok){ say('✓ Invitația a fost trimisă la '+to,true); if(inp) inp.value=''; }
+    else{
+      var m={email_invalid:'Emailul nu pare corect.',email_propriu:'Nu poți invita propriul email.',limit:'Ai atins limita de 10 invitații pe zi.',deja_trimis:'Ai invitat deja această adresă în ultimele 7 zile.',login:'Intră în cont ca să trimiți invitația.'};
+      say(m[j.error]||'Nu s-a putut trimite acum. Încearcă din nou sau folosește WhatsApp.',false);
+    }
+  }catch(e){ say('Nu s-a putut trimite acum. Verifică conexiunea.',false); }
+  if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'📧 Trimite pe email'; }
 }
 
 

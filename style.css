@@ -683,3 +683,11 @@ html,body,.main{overflow-anchor:none}
   #d-al .ainf{flex:1 1 calc(100% - 60px);min-width:0;}
   #d-al .db{margin-left:54px;}
 }
+
+
+/* Bara de sus pe telefon: nu mai iese din ecran (butonul Creează cont e și mare, mai jos, pe pagina de start) */
+@media (max-width:520px){
+  #mob-signup-btn{display:none!important}
+  #mob-login-btn{font-size:12px!important;padding:5px 9px!important;margin-right:6px!important}
+  #pwa-install-pill{margin-right:6px!important;padding:5px 9px!important}
+}

@@ -3,6 +3,8 @@
   "short_name": "AutoAssist",
   "description": "Platforma digitală de management auto din România",
   "start_url": "/",
+  "related_applications": [{"platform": "webapp", "url": "https://www.autoassist.ro/manifest.json"}],
+  "prefer_related_applications": false,
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#c8960c",
