@@ -1879,10 +1879,14 @@ var INVITE_URL=INVITE_BASE+'?utm_source=invite&utm_medium=share';
 function inviteUrlFor(code){ return code ? INVITE_BASE+'?ref='+encodeURIComponent(code)+'&utm_source=invite&utm_medium=share' : INVITE_BASE+'?utm_source=invite&utm_medium=share'; }
 function inviteDefaultText(){
   return 'Salut! Folosesc AutoAssist, aplicația românească pentru șoferi, și cred că ți-ar fi utilă și ție. E gratuită și ai totul într-un singur loc:\n'
-   +'🚗 Garaj virtual cu alerte pentru RCA, ITP și rovinietă, înainte să expire\n'
+   +'🚗 Garaj virtual cu alerte pentru RCA, ITP, rovinietă și documentele mașinii, înainte să expire\n'
+   +'📄 Documentele mașinii și cele personale, păstrate în siguranță în aplicație\n'
    +'🛡️ Reînnoire RCA și rovinietă direct din aplicație\n'
    +'🔧 Jurnal service, costuri și reminder-uri pentru ulei, filtre, distribuție\n'
-   +'🧩 Piese auto și verificare istoric mașină înainte de cumpărare\n'
+   +'🛞 Anvelope: evidență și alertă la schimbarea sezonului\n'
+   +'🧩 Piese auto pentru mașina ta\n'
+   +'🔍 Verificare istoric mașină cu carVertical, cu 20% reducere\n'
+   +'🚨 Asistență rutieră când ai nevoie\n'
    +'🏷️ Anunțuri auto pentru vânzare și cumpărare\n'
    +'🤖 Asistenți AI pentru mașină, legislație și documente\n'
    +'⛽ Prețuri carburant și stații EV pe hartă\n'
@@ -1950,7 +1954,7 @@ function inviteShare(kind){
 }
 
 async function inviteSendEmail(txt){
-  var msg=document.getElementById('invite-msg'), inp=document.getElementById('invite-to'), btn=document.getElementById('invite-mail-btn');
+  var msg=document.getElementById('invite-msg'), inp=document.getElementById('invite-to'), btn=document.getElementById('invite-send-btn');
   var say=function(x,ok){ if(msg){ msg.textContent=x; msg.style.color=ok?'var(--green)':'var(--red)'; } };
   var to=(inp&&inp.value||'').trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){ say('Scrie emailul prietenului în câmpul de sus.',false); if(inp) inp.focus(); return; }
@@ -1968,7 +1972,7 @@ async function inviteSendEmail(txt){
       say(m[j.error]||'Nu s-a putut trimite acum. Încearcă din nou sau folosește WhatsApp.',false);
     }
   }catch(e){ say('Nu s-a putut trimite acum. Verifică conexiunea.',false); }
-  if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'📧 Trimite pe email'; }
+  if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'📧 Trimite'; }
 }
 
 
