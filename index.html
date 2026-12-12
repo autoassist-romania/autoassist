@@ -596,8 +596,8 @@
   <!-- CARDURI CONFIGURABILE DASHBOARD -->
   <div id="dash-custom-cards" style="margin-top:12px"></div>
   <div id="dash-config-hint" style="margin-top:14px;padding:12px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--b1);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div style="font-size:13px;color:var(--t2);line-height:1.5">🎛️ <strong style="color:var(--text)">Poți alege ce funcții apar pe această pagină.</strong> Le bifezi sau le debifezi din Setări → Configurare Dashboard.</div>
-    <button class="btn btn-sm" onclick="goTo('setari');setTimeout(function(){var e=document.getElementById('dash-config-list');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'center'});},350)">Deschide Setări →</button>
+    <div id="dash-config-hint-txt" style="font-size:13px;color:var(--t2);line-height:1.5">🎛️ <strong style="color:var(--text)">Poți alege ce funcții apar pe această pagină.</strong> Le bifezi sau le debifezi din Setări → Configurare Dashboard.</div>
+    <button id="dash-config-hint-btn" class="btn btn-sm" onclick="goTo('setari');setTimeout(function(){var e=document.getElementById('dash-config-list');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'center'});},350)">Deschide Setări →</button>
   </div>
 
 </section>
@@ -1731,7 +1731,7 @@
     <!-- CONFIGURARE DASHBOARD -->
     <div class="card" style="grid-column:1/-1">
       <div class="ch"><span class="ct">🎛️ Configurare Dashboard</span><span style="font-size:11px;color:var(--t2)">Alege ce apare pe pagina principală</span></div>
-      <p style="font-size:12px;color:var(--t2);margin-bottom:16px">Bifează secțiunile pe care vrei să le vezi pe dashboard. Bifează ce vrei și apasă Salvează.</p>
+      <p style="font-size:12px;color:var(--t2);margin-bottom:16px">Bifează secțiunile pe care vrei să le vezi pe dashboard, apoi apasă Salvează. Personalizarea este disponibilă în Premium.</p>
       <div id="dash-config-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px"></div>
       <div style="margin-top:14px;display:flex;gap:8px">
         <button class="btn btn-primary" onclick="saveDashConfig()" style="flex:1">💾 Salvează configurarea</button>
