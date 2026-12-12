@@ -1873,7 +1873,7 @@ function comPiese(plate){ goTo('piese'); }
 
 // ═══ INVITĂ UN PRIETEN ═══
 // Cod de invitație: ?ref=COD în link se salvează local și se leagă de cont după autentificare (referral_sync, Supabase).
-try{ var _rf=(new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12); if(_rf) localStorage.setItem('aa_ref',_rf); }catch(e){}
+try{ var _rf=(new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12); if(_rf) localStorage.setItem('aa_ref',_rf); var _iv=(new URLSearchParams(location.search).get('i')||'').trim().replace(/[^A-Za-z0-9]/g,'').slice(0,16); if(_iv) localStorage.setItem('aa_inv',_iv); }catch(e){}
 var INVITE_BASE='https://www.autoassist.ro/';
 var INVITE_URL=INVITE_BASE+'?utm_source=invite&utm_medium=share';
 function inviteUrlFor(code){ return code ? INVITE_BASE+'?ref='+encodeURIComponent(code)+'&utm_source=invite&utm_medium=share' : INVITE_BASE+'?utm_source=invite&utm_medium=share'; }
@@ -1897,9 +1897,10 @@ async function referralSync(){
     if(typeof supabaseClient==='undefined' || !supabaseClient || !currentUser) return null;
     var stored=''; try{ stored=localStorage.getItem('aa_ref')||''; }catch(e){}
     var before=window._refState||null;
-    var r=await supabaseClient.rpc('referral_sync',{p_code:stored||null});
+    var inv=''; try{ inv=localStorage.getItem('aa_inv')||''; }catch(e){}
+    var r=await supabaseClient.rpc('referral_sync',{p_code:stored||null,p_inv:inv||null});
     if(r.error||!r.data) return null;
-    try{ localStorage.removeItem('aa_ref'); }catch(e){}
+    try{ localStorage.removeItem('aa_ref'); localStorage.removeItem('aa_inv'); }catch(e){}
     var st=r.data; window._refState=st;
     var gained=before && ((st.credits>before.credits)||(st.tier_given&&!before.tier_given));
     if(st.tier_given && !(before&&before.tier_given)){
@@ -1909,6 +1910,14 @@ async function referralSync(){
     return st;
   }catch(e){ return null; }
 }
+function inviteRenderList(list){
+  if(!list||!list.length) return '';
+  var lab={trimis:['⏳ invitație trimisă','var(--t3)'],cont:['✅ și-a făcut cont','var(--green)'],activ:['🎁 activ (ai primit anunțul gratuit)','var(--gold)']};
+  var esc2=function(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+  return '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--b1);font-size:12px;line-height:1.7"><div style="font-weight:700;margin-bottom:2px">Invitațiile tale pe email</div>'
+    +list.map(function(i){ var l=lab[i.status]||lab.trimis; return '<div style="display:flex;justify-content:space-between;gap:8px"><span style="word-break:break-all">'+esc2(i.to_email)+'</span><span style="color:'+l[1]+';white-space:nowrap">'+l[0]+'</span></div>'; }).join('')
+    +'</div>';
+}
 function inviteRenderStatus(st){
   var el=document.getElementById('invite-status'); if(!el) return;
   if(!st){ el.innerHTML='<div style="font-size:12px;color:var(--t3)">Intră în cont ca să primești recompense pentru prietenii invitați.</div>'; return; }
@@ -1917,7 +1926,8 @@ function inviteRenderStatus(st){
    +'<div>👥 Prieteni activi: <strong>'+(st.qualified||0)+'</strong>'+(st.pending?' · în așteptare: '+st.pending:'')+'</div>'
    +'<div>🏷️ Anunțuri gratuite disponibile: <strong>'+(st.credits||0)+'</strong></div>'
    +(st.tier_given?'<div style="color:var(--green)">✅ Ai primit bonusul de 2 luni Premium</div>':'<div>👑 Încă <strong>'+left+'</strong> prieteni activi până la 2 luni Premium gratuit</div>')
-   +'</div>';
+   +'</div>'
+   +inviteRenderList(st.invites);
 }
 async function inviteOpen(){
   window._inviteUrl=INVITE_URL;
@@ -1966,7 +1976,7 @@ async function inviteSendEmail(txt){
     var code=(window._refState&&window._refState.code)||'';
     var res=await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/invite-email',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({to:to,text:txt,ref:code})});
     var j={}; try{ j=await res.json(); }catch(e){}
-    if(res.ok&&j.ok){ say('✓ Invitația a fost trimisă la '+to,true); if(inp) inp.value=''; }
+    if(res.ok&&j.ok){ say('✓ Invitația a fost trimisă la '+to,true); if(inp) inp.value=''; try{ referralSync().then(inviteRenderStatus); }catch(e){} }
     else{
       var m={email_invalid:'Emailul nu pare corect.',email_propriu:'Nu poți invita propriul email.',limit:'Ai atins limita de 10 invitații pe zi.',deja_trimis:'Ai invitat deja această adresă în ultimele 7 zile.',login:'Intră în cont ca să trimiți invitația.'};
       say(m[j.error]||'Nu s-a putut trimite acum. Încearcă din nou sau folosește WhatsApp.',false);
