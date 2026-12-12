@@ -1334,7 +1334,6 @@ function getDashConfig() {
 }
 
 function saveDashConfig() {
-  if(!isPremium()){ showUpgradeModal('dash'); return; }
   const config = {};
   DASH_ITEMS.forEach(item => { const cb = document.getElementById('dashcb-' + item.id); if(cb) config[item.id] = cb.checked; });
   localStorage.setItem('dashConfig', JSON.stringify(config));
