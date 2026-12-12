@@ -1972,7 +1972,7 @@ async function inviteSendEmail(txt){
       say(m[j.error]||'Nu s-a putut trimite acum. Încearcă din nou sau folosește WhatsApp.',false);
     }
   }catch(e){ say('Nu s-a putut trimite acum. Verifică conexiunea.',false); }
-  if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'📧 Trimite'; }
+  if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'Trimite →'; }
 }
 
 
