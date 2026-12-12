@@ -1171,10 +1171,8 @@ async function verificaNr() {
       if(r.ok) data = await r.json();
     } catch(e) {}
 
-    // Dacă API-ul propriu nu merge, încerc direct sursele publice prin edge function
-    if(!data || data.error) {
-      data = await verificaViaSupabase(plate);
-    }
+    // IMPORTANT: fără fallback prin AI — un model nu poate citi AIDA/CNAIR și ar inventa date de asigurare.
+    if(data && data.error) data = null;
 
     document.getElementById('verif-loading').style.display = 'none';
     if(data) {
@@ -1187,30 +1185,6 @@ async function verificaNr() {
     document.getElementById('verif-loading').style.display = 'none';
     showVerifError(plate);
   }
-}
-
-async function verificaViaSupabase(plate) {
-  try {
-    const res = await fetch('https://zspcknjuqdjfxtqrqhhm.supabase.co/functions/v1/asistent', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': await aaAuthHeader()
-      },
-      body: JSON.stringify({
-        messages: [{role:'user', content: `Numărul de înmatriculare este ${plate}. Verifică RCA pe aida.ro și rovinietă pe erovinieta.ro și returnează datele în format JSON: {rca:{valid:bool,expira:'YYYY-MM-DD',asigurator:'',zileRamase:N}, rovinieta:{valid:bool,expira:'YYYY-MM-DD',zileRamase:N}, itp:{valid:bool,expira:'YYYY-MM-DD'}, judet:''}. Răspunde DOAR cu JSON-ul, nimic altceva.`}],
-        system: 'Ești un API de verificare vehicule. Returnezi DOAR JSON valid, fără explicații.',
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 500,
-        searchQuery: `RCA rovinietă ${plate} verificare`
-      })
-    });
-    const d = await res.json();
-    const reply = d.reply || '';
-    const jsonMatch = reply.match(/\{[\s\S]*\}/);
-    if(jsonMatch) return JSON.parse(jsonMatch[0]);
-  } catch(e) {}
-  return null;
 }
 
 function renderVerifResult(plate, data) {
@@ -1239,22 +1213,24 @@ function renderVerifResult(plate, data) {
     const icon2 = valid===true?(days<=30?'⚠️':'✅'):valid===false?'⛔':'❓';
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--s2);border-radius:10px;border-left:3px solid ${color}">
       <span style="font-weight:600">${i.icon} ${i.label}</span>
-      <span style="color:${color};font-weight:700">${icon2} ${valid===true?(i.d.expira||'Valid'):valid===false?'Expirat':'Necunoscut'}</span>
+      <span style="color:${color};font-weight:700">${icon2} ${valid===true?(i.d.expira||'Valid'):valid===false?'Expirat':'Verifică oficial'}</span>
     </div>`;
   }).join('');
 
   // RCA detalii
   renderVerifCard('rca', data.rca, {
-    actions: `<button class="btn btn-green btn-sm" onclick="goTo('asigurari')">🛡️ Reînnoire RCA</button>`
+    actions: `<button class="btn btn-green btn-sm" onclick="goTo('asigurari')">🛡️ Reînnoire RCA</button>`,
+    official: {url:'https://www.aida.info.ro/polite-rca', label:'Verifică RCA pe AIDA (BAAR)'}
   });
 
   // Rovinieta detalii
   renderVerifCard('rov', data.rovinieta, {
-    actions: `<button class="btn btn-ghost btn-sm" onclick="soonRov()">🔄 Reînnoire Rovinietă</button>`
+    actions: `<button class="btn btn-ghost btn-sm" onclick="soonRov()">🔄 Reînnoire Rovinietă</button>`,
+    official: {url:'https://www.erovinieta.ro', label:'Verifică rovinieta pe erovinieta.ro'}
   });
 
   // ITP detalii
-  renderVerifCard('itp', data.itp, {});
+  renderVerifCard('itp', data.itp, {official:{url:'https://www.rarom.ro', label:'Verifică ITP pe RAR (cere seria CIV și VIN)'}});
 
   // Buton adaugă în garaj
   const addBtn = document.getElementById('verif-add-btn');
@@ -1267,9 +1243,11 @@ function renderVerifCard(type, d, opts) {
   const actions = document.getElementById('verif-'+type+'-actions');
   if(!body) return;
 
-  if(!d) {
-    if(badge) badge.innerHTML = '<span style="font-size:11px;color:var(--t3)">Nedisponibil</span>';
-    body.innerHTML = '<p style="font-size:13px;color:var(--t3)">Verificarea automată nu a returnat date pentru acest număr.</p>';
+  const offBtn = (opts && opts.official) ? `<a href="${opts.official.url}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-top:4px">🔎 ${opts.official.label}</a>` : '';
+  if(!d || d.valid===null || d.valid===undefined) {
+    if(badge) badge.innerHTML = '<span style="font-size:11px;color:var(--t3)">Verificare manuală</span>';
+    body.innerHTML = '<p style="font-size:13px;color:var(--t3);margin-bottom:10px">Baza de date oficială nu permite încă verificarea automată în aplicație. Verifici pe site-ul oficial, iar apoi adaugi data în garaj ca să primești alertele.</p>'+offBtn;
+    if(actions && opts && opts.actions) actions.innerHTML = opts.actions;
     return;
   }
 
