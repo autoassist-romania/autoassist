@@ -8,7 +8,7 @@
 // Nu interceptează request-uri către alte origini (Supabase, API-uri externe) — doar fișierele
 // proprii, same-origin, ca să nu strice autentificarea sau datele live.
 
-const CACHE = 'autoassist-v53';
+const CACHE = 'autoassist-v54';
 const STATIC = [
   '/',
   '/style.css',
@@ -25,6 +25,7 @@ const STATIC = [
   '/partener.js',
   '/push.js',
   '/feedback.js',
+  '/errlog.js',
   '/manifest.json',
   '/icon-32.png',
   '/badge-96.png',

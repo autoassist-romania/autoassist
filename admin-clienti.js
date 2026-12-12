@@ -154,13 +154,13 @@
         var rows=r.data||[];
         msg.textContent = rows.length+' clienți'+(q?' pentru „'+q+'”':'');
         if(!rows.length){ out.innerHTML='<div style="padding:16px;color:var(--t3)">Niciun client găsit.</div>'; return; }
-        var h='<table class="tbl"><thead><tr><th>Nr. client</th><th>Nume</th><th>Email</th><th>Telefon</th><th>Plan</th><th>Premium până</th><th>Înregistrat</th><th>Ultima activitate</th></tr></thead><tbody>';
+        var h='<table class="tbl"><thead><tr><th>Nr. client</th><th>Nume</th><th>Email</th><th>Telefon</th><th>Plan</th><th>Premium până</th><th>Înregistrat</th><th>Ultima activitate</th><th></th></tr></thead><tbody>';
         rows.forEach(function(c){
           var prem = c.plan && c.plan!=='free';
           h+='<tr><td style="font-family:\'JetBrains Mono\';font-weight:700;color:var(--gold)">'+esc(c.customer_code)+'</td>'+
              '<td>'+esc(c.full_name||'—')+'</td><td>'+esc(c.email||'—')+'</td><td>'+esc(c.telefon||'—')+'</td>'+
              '<td>'+(prem?'<span style="color:var(--gold);font-weight:700">👑 '+esc(c.plan)+'</span>':'gratuit')+'</td>'+
-             '<td>'+fmtD(c.premium_until)+'</td><td>'+fmtD(c.registered_at)+'</td><td>'+fmt(c.last_active)+'</td></tr>';
+             '<td>'+fmtD(c.premium_until)+'</td><td>'+fmtD(c.registered_at)+'</td><td>'+fmt(c.last_active)+'</td><td><button class="btn btn-sm" onclick="aaDiag(\''+esc(c.email)+'\')">🩺 Diagnostic</button></td></tr>';
         });
         out.innerHTML=h+'</tbody></table>';
       } else if(tab==='parteneri'){
@@ -196,7 +196,7 @@
             '<div style="color:#f0b429">'+'★'.repeat(f.rating||0)+'<span style="color:var(--t3)">'+'★'.repeat(5-(f.rating||0))+' '+esc(f.category||'')+(f.page?' · '+esc(f.page):'')+'</span></div>'+
             (f.message?'<div style="white-space:pre-wrap">'+esc(f.message)+'</div>':'')+
             '<div style="color:var(--t3)">Agent: '+esc(f.reply||'—')+'</div>'+
-            (bad?'<button class="btn btn-sm btn-primary" style="margin-top:8px" onclick="aaFbDone('+Number(f.id)+')">✓ Rezolvat</button>':(f.resolved_at?'<div style="color:var(--green)">✓ rezolvat '+fmtD(f.resolved_at)+'</div>':''))+
+            '<button class="btn btn-sm" style="margin-top:8px;margin-right:6px" onclick="aaDiag(\''+esc(f.email||'')+'\')">🩺 Diagnostic</button>'+(bad?'<button class="btn btn-sm btn-primary" style="margin-top:8px" onclick="aaFbDone('+Number(f.id)+')">✓ Rezolvat</button>':(f.resolved_at?'<div style="color:var(--green)">✓ rezolvat '+fmtD(f.resolved_at)+'</div>':''))+
           '</div>';
         }).join('');
       } else if(tab==='conv'){
@@ -260,6 +260,27 @@
     }
   };
 
+
+  window.aaDiag = async function(email){
+    if(!email) return;
+    var old=document.getElementById('aa-diag'); if(old) old.remove();
+    var box=document.createElement('div'); box.id='aa-diag';
+    box.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px';
+    box.onclick=function(e){ if(e.target===box) box.remove(); };
+    box.innerHTML='<div style="background:var(--s1,#14161c);color:var(--t1,#eee);border:1px solid var(--b1,#333);border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:18px;font-size:13px;line-height:1.6"><div id="aa-diag-b">Se încarcă…</div><button class="btn btn-sm" style="margin-top:12px" onclick="document.getElementById(\'aa-diag\').remove()">Închide</button></div>';
+    document.body.appendChild(box);
+    var b=document.getElementById('aa-diag-b');
+    try{
+      var r=await supabaseClient.rpc('admin_diagnose',{p_email:email}); if(r.error) throw r.error;
+      var d=r.data||{}; if(!d.found){ b.innerHTML='Nu există cont cu emailul <b>'+esc(email)+'</b>.'; return; }
+      var row=function(k,v){ return v||v===0?'<div><span style="color:var(--t3)">'+k+':</span> '+esc(v)+'</div>':''; };
+      var h='<h3 style="margin:0 0 8px">🩺 '+esc(d.nume||d.email)+'</h3>'+row('Email',d.email)+row('Telefon',d.telefon)+row('Localitate',d.localitate)+row('Plan',d.plan||'gratuit')+row('Cont creat',fmt(d.created_at))+row('Ultima autentificare',fmt(d.last_sign_in_at))+row('Mesaje AI azi',d.mesaje_ai_azi)+row('Notificări push (dispozitive)',d.notificari_push)+row('Documente încărcate',d.documente_incarcate);
+      var m=d.masini||[]; h+='<h4 style="margin:12px 0 4px">Mașini în garaj ('+m.length+')</h4>'+(m.length?m.map(function(c){ return '<div>• '+esc([c.plate,c.brand,c.model,c.year].filter(Boolean).join(' '))+(c.km?' · '+esc(c.km)+' km':'')+'</div>'; }).join(''):'<div style="color:var(--red)">Garaj gol în baza de date — dacă clientul zice că are mașini, nu s-au salvat.</div>');
+      var e=d.erori||[]; h+='<h4 style="margin:12px 0 4px">Erori din aplicație ('+e.length+')</h4>'+(e.length?e.map(function(x){ return '<div style="border-top:1px solid var(--b1,#333);padding:4px 0"><span style="color:var(--t3)">'+fmt(x.created_at)+' · '+esc(x.page||'')+' · '+esc(x.src||'')+'</span><br>'+esc(x.msg)+'<br><span style="color:var(--t3);font-size:11px">'+esc(x.ua||'')+'</span></div>'; }).join(''):'<div style="color:var(--t3)">Nicio eroare înregistrată (înregistrăm doar de la această versiune încolo).</div>');
+      var f=d.feedback||[]; if(f.length) h+='<h4 style="margin:12px 0 4px">Feedback</h4>'+f.map(function(x){ return '<div>'+fmt(x.created_at)+' · '+x.rating+'★ · '+esc(x.message||'')+'</div>'; }).join('');
+      b.innerHTML=h;
+    }catch(err){ b.innerHTML='Eroare: '+esc(err.message||err); }
+  };
   window.aaFbDone = async function(id){
     var r = await supabaseClient.rpc('admin_feedback_resolve',{p_id:id});
     if(r.error){ $('adm-msg').textContent='Eroare: '+r.error.message; return; }
