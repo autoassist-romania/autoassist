@@ -464,6 +464,7 @@ async function initAuth() {
     if(event === 'SIGNED_IN' && currentUser && session?.user?.id === currentUser.id) return;
 
     if(session?.user) {
+      try{ var _pu=sessionStorage.getItem('aa_uid'); if(_pu && _pu!==session.user.id) sessionStorage.removeItem('aa_last_sec'); sessionStorage.setItem('aa_uid',session.user.id); }catch(e){}
       currentUser = session.user;
       updateUserUI(session.user);
       await loadUserData(session.user.id);
@@ -649,6 +650,7 @@ async function saveCarsToCloud() {
 async function loginGoogle() {
   if(!supabaseClient){ alert('Supabase nu este conectat!'); return; }
   try {
+    try{ sessionStorage.removeItem('aa_last_sec'); }catch(e){}
     const { error } = await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -695,6 +697,7 @@ async function loginEmail() {
   const btn = document.querySelector('#mo-login .btn-primary');
   if(btn){ btn.textContent='Se conectează...'; btn.disabled=true; }
   try {
+    try{ sessionStorage.removeItem('aa_last_sec'); }catch(e){}
     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
     if(error){
       if(err){
@@ -740,6 +743,7 @@ async function signupEmail() {
   const btn = document.querySelector('#mo-signup .btn-primary');
   if(btn){ btn.textContent='Se creează contul...'; btn.disabled=true; }
   try {
+    try{ sessionStorage.removeItem('aa_last_sec'); }catch(e){}
     const { data, error } = await supabaseClient.auth.signUp({
       email, password: pass,
       options: { data: Object.assign({ full_name: name || email.split('@')[0] }, (function(){ try{ var r=localStorage.getItem('aa_ref'); return r?{ref:r}:{}; }catch(x){ return {}; } })()) }
