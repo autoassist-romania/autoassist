@@ -51,7 +51,6 @@ const SEARCH_INDEX = [
   {title:'Calculator Costuri Auto', desc:'Cât cheltuiești cu adevărat pe mașina ta pe an', icon:'💸', cat:'Servicii Auto', kw:'calculator costuri cheltuieli auto an buget', go:()=>goTo('costuri')},
   {title:'Mașini Electrice', desc:'Calculator autonomie, stații de încărcare, avantaje EV', icon:'⚡', cat:'Servicii Auto', kw:'masini electrice ev incarcare autonomie hibrid', go:()=>goTo('electric')},
   {title:'Prețuri Carburant', desc:'Prețuri România + calculator plin + hartă stații', icon:'⛽', cat:'Servicii Auto', kw:'preturi carburant benzina motorina statii peco combustibil', go:()=>goTo('peco')},
-  {title:'Verificare Nr. Înmatriculare', desc:'RCA, Rovinietă și ITP după numărul de înmatriculare', icon:'🔍', cat:'Servicii Auto', kw:'verificare numar inmatriculare rca rovinieta itp placa nr', pop:true, go:()=>_aaGoScroll('verif-nr','verif-plate-input')},
   {title:'Asistent Vocal AI', desc:'Întreabă cu vocea — microfon continuu', icon:'🎙️', cat:'Agenți AI', kw:'asistent vocal microfon vorbire ai voce', go:()=>goTo('asistent')},
   {title:'Agenți AI', desc:'Echipa ta de 6 asistenți AI specializați, conectați la Claude', icon:'🧠', cat:'Agenți AI', kw:'agenti ai chat asistenti claude conversatie', pop:true, go:()=>goTo('agenti')},
   {title:'Setări', desc:'Profil, notificări, configurare dashboard', icon:'⚙️', cat:'Cont & Setări', kw:'setari profil cont configurare', pop:true, go:()=>goTo('setari')},
