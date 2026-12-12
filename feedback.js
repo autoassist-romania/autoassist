@@ -61,12 +61,18 @@
   }
 
   function addNav(){
-    var inv=$('sidebar-invite-btn');
-    if(inv && !$('sidebar-feedback-btn')){
-      var b=document.createElement('button'); b.id='sidebar-feedback-btn'; b.onclick=function(){ feedbackOpen(); };
-      b.textContent='📝 Trimite feedback';
-      b.style.cssText='display:block;width:100%;margin-bottom:8px;padding:9px;background:var(--s2);border:1px solid var(--b1);border-radius:11px;color:var(--t1);font-size:12px;font-weight:700;cursor:pointer';
-      inv.parentNode.insertBefore(b, inv.nextSibling);
+    // Buton în Setări (card „Despre AutoAssist & Contact”), nu în bara din stânga
+    var sec=$('sec-setari');
+    if(sec && !$('settings-feedback-btn')){
+      var cards=sec.querySelectorAll('.card'), host=null;
+      for(var i=0;i<cards.length;i++){ if((cards[i].textContent||'').indexOf('Despre AutoAssist')>-1){ host=cards[i]; break; } }
+      if(!host && cards.length) host=cards[cards.length-1];
+      if(host){
+        var fb=document.createElement('button'); fb.id='settings-feedback-btn'; fb.type='button'; fb.className='btn btn-primary';
+        fb.style.cssText='width:100%;margin-top:14px'; fb.textContent='📝 Trimite feedback';
+        fb.onclick=function(){ feedbackOpen(); };
+        host.appendChild(fb);
+      }
     }
     var grid=document.querySelector('#msheet .mgrid');
     if(grid && !$('mitem-feedback')){
