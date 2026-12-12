@@ -269,6 +269,7 @@ function _applySection(sec){
   if(sec==='docpersonale') { docTab('buletin'); loadDocData('buletin'); renderAltDocs(); }
   if(sec==='dashboard'){showSeasonalAlert();loadDashVanzari();renderDashCustomCards();}
   if(sec==='setari') setTimeout(loadSavedKey,100);
+  if(sec==='setari') setTimeout(function(){ if(typeof inviteRefreshSetari==='function') inviteRefreshSetari(); },250);
   if(sec==='setari') setTimeout(()=>{ if(typeof initSMSSettings==='function') initSMSSettings(); },150);
   if(sec==='setari') setTimeout(()=>{ if(typeof aaPushRefreshStatus==='function') aaPushRefreshStatus(); },200);
   if(sec==='asigurari') setTimeout(resetRcaModal, 50);
@@ -1918,16 +1919,25 @@ function inviteRenderList(list){
     +list.map(function(i){ var l=lab[i.status]||lab.trimis; return '<div style="display:flex;justify-content:space-between;gap:8px"><span style="word-break:break-all">'+esc2(i.to_email)+'</span><span style="color:'+l[1]+';white-space:nowrap">'+l[0]+'</span></div>'; }).join('')
     +'</div>';
 }
-function inviteRenderStatus(st){
-  var el=document.getElementById('invite-status'); if(!el) return;
-  if(!st){ el.innerHTML='<div style="font-size:12px;color:var(--t3)">Intră în cont ca să primești recompense pentru prietenii invitați.</div>'; return; }
+function inviteStatusHtml(st){
+  if(!st) return '<div style="font-size:12px;color:var(--t3)">Intră în cont ca să primești recompense pentru prietenii invitați.</div>';
   var left=Math.max(0,3-(st.qualified||0));
-  el.innerHTML='<div style="font-size:12px;line-height:1.6">'
+  var pu='', am=(typeof currentUser!=='undefined'&&currentUser&&currentUser.app_metadata)||{};
+  if(am.premium_source==='referral' && am.premium_until){ try{ var d=new Date(am.premium_until); if(d.getTime()>Date.now()) pu='<div style="color:var(--gold)">👑 Premium gratuit activ până la <strong>'+d.toLocaleDateString('ro-RO')+'</strong></div>'; }catch(e){} }
+  return '<div style="font-size:12px;line-height:1.6">'
    +'<div>👥 Prieteni activi: <strong>'+(st.qualified||0)+'</strong>'+(st.pending?' · în așteptare: '+st.pending:'')+'</div>'
    +'<div>🏷️ Anunțuri gratuite disponibile: <strong>'+(st.credits||0)+'</strong></div>'
-   +(st.tier_given?'<div style="color:var(--green)">✅ Ai primit bonusul de 2 luni Premium</div>':'<div>👑 Încă <strong>'+left+'</strong> prieteni activi până la 2 luni Premium gratuit</div>')
+   +(st.tier_given?'<div style="color:var(--green)">✅ Ai primit bonusul de 2 luni Premium</div>'+pu:'<div>👑 Încă <strong>'+left+'</strong> prieteni activi până la 2 luni Premium gratuit</div>')
    +'</div>'
    +inviteRenderList(st.invites);
+}
+function inviteRenderStatus(st){
+  var el=document.getElementById('invite-status'); if(el) el.innerHTML=inviteStatusHtml(st);
+  var e2=document.getElementById('setari-invite-status'); if(e2) e2.innerHTML=inviteStatusHtml(st);
+}
+async function inviteRefreshSetari(){
+  var e2=document.getElementById('setari-invite-status'); if(!e2) return;
+  var st=await referralSync(); inviteRenderStatus(st);
 }
 async function inviteOpen(){
   window._inviteUrl=INVITE_URL;
