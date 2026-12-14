@@ -1323,7 +1323,7 @@ const DASH_ITEMS = [
   { id: 'vanzare', icon: '💰', label: 'Vânzare Mașini', desc: 'Publică anunț și găsești cumpărători', gradient: 'linear-gradient(135deg,#ff4757,#ff6b81)', defaultOn: false },
   { id: 'agenti', icon: '🧠', label: 'Agenți AI', desc: 'Echipa ta de asistenți inteligenți', gradient: 'linear-gradient(135deg,#4f7dff,#7c5cfc)', defaultOn: false },
   { id: 'docpersonale', icon: '🪪', label: 'Documente Personale', desc: 'Buletin, permis, talon scanate și stocate', gradient: 'linear-gradient(135deg,#6c7a89,#44505c)', defaultOn: false },
-  { id: 'piata', icon: '🏪', label: 'Piața Auto', desc: 'Anunțuri cu documente verificate', gradient: 'linear-gradient(135deg,#ec407a,#c2185b)', defaultOn: false },
+  { id: 'piata', icon: '🏪', label: 'AutoAssist Market', desc: 'Anunțuri cu documente verificate', gradient: 'linear-gradient(135deg,#ec407a,#c2185b)', defaultOn: false },
   { id: 'peco', icon: '⛽', label: 'Prețuri Carburant', desc: 'Prețuri în România, stații pe hartă, traseu', gradient: 'linear-gradient(135deg,#ef5350,#c62828)', defaultOn: false },
   { id: 'servicii-stat', icon: '🏛️', label: 'Servicii de Stat', desc: 'Linkuri oficiale: amenzi, impozit, DRPCIV, RAR', gradient: 'linear-gradient(135deg,#5c6bc0,#303f9f)', defaultOn: false },
 ];

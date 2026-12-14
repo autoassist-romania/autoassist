@@ -491,7 +491,7 @@ function showAnuntModal(a, opts) {
             <button onclick="anuntOwnerAct('delete')" style="flex:1;min-width:110px;padding:9px;background:rgba(255,59,59,0.12);color:#ff3b3b;border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">🗑️ Șterge</button>
             ${a.status==='activ'?`<button onclick="anuntOwnerAct('extend')" style="flex:1 1 100%;padding:9px;background:rgba(255,200,60,0.18);color:var(--gold);border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">⭐ Prelungește / Promovează</button>`:''}
             ${a.status==='activ'?`<button onclick="anuntOwnerAct('sold')" style="flex:1 1 100%;padding:9px;background:rgba(220,38,38,0.15);color:#ff6b6b;border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">✅ Marchează ca vândută</button>`:''}
-            <button onclick="anuntOwnerAct('market')" style="flex:1;min-width:110px;padding:9px;background:rgba(255,255,255,0.08);color:var(--t1);border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">🚗 În Piața Auto</button>
+            <button onclick="anuntOwnerAct('market')" style="flex:1;min-width:110px;padding:9px;background:rgba(255,255,255,0.08);color:var(--t1);border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer">🚗 În AutoAssist Market</button>
           </div>
         </div>`:''}
 
@@ -571,7 +571,7 @@ function showAnuntModal(a, opts) {
             <div style="font-size:10px;color:var(--t3);margin-top:8px">#publicitate · Link de afiliere: AutoAssist poate primi un comision, fără cost pentru tine. Poți folosi și codul <strong style="color:var(--amber)">AUTOASSIST</strong> direct pe carvertical.com</div>
           </div>
 
-          ${a.status==='vandut'?`<div style="padding:16px;background:rgba(220,38,38,0.12);border:1px solid rgba(220,38,38,0.4);border-radius:12px;text-align:center;margin-bottom:8px"><div style="font-size:16px;font-weight:900;color:#ff6b6b">🚫 Această mașină a fost vândută</div><div style="font-size:12px;color:var(--t3);margin-top:4px">Anunțul nu mai este disponibil. Caută alte mașini în Piața Auto.</div><button onclick="document.getElementById('mo-anunt').remove();goTo('piata')" class="btn btn-primary btn-sm" style="margin-top:10px">🚗 Vezi alte mașini</button></div>`:`
+          ${a.status==='vandut'?`<div style="padding:16px;background:rgba(220,38,38,0.12);border:1px solid rgba(220,38,38,0.4);border-radius:12px;text-align:center;margin-bottom:8px"><div style="font-size:16px;font-weight:900;color:#ff6b6b">🚫 Această mașină a fost vândută</div><div style="font-size:12px;color:var(--t3);margin-top:4px">Anunțul nu mai este disponibil. Caută alte mașini în AutoAssist Market.</div><button onclick="document.getElementById('mo-anunt').remove();goTo('piata')" class="btn btn-primary btn-sm" style="margin-top:10px">🚗 Vezi alte mașini</button></div>`:`
           <!-- CONTACT -->
           <div style="font-size:13px;font-weight:700;color:var(--t3);letter-spacing:1px;margin-bottom:10px">📞 CONTACT VÂNZĂTOR</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
@@ -771,7 +771,7 @@ async function favLoadPage(){
   let rows=[];
   try{ const {data,error}=await supabaseClient.rpc('my_favorites'); if(error) throw error; rows=data||[]; }catch(e){ el.innerHTML='<div style="text-align:center;padding:30px;color:var(--t3)">Nu am putut încărca favoritele.</div>'; return; }
   window._favRows=rows; window._favIds=new Set(rows.map(r=>String(r.id)));
-  if(!rows.length){ el.innerHTML='<div style="text-align:center;padding:40px;color:var(--t3)"><div style="font-size:42px;margin-bottom:10px">🤍</div><div style="font-size:14px;font-weight:700">Nu ai nicio mașină la favorite</div><div style="font-size:12px;margin-top:6px">Apasă inimioara de pe un anunț ca să-l salvezi aici.</div><button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="goTo(\'piata\')">🏪 Vezi Piața Auto</button></div>'; return; }
+  if(!rows.length){ el.innerHTML='<div style="text-align:center;padding:40px;color:var(--t3)"><div style="font-size:42px;margin-bottom:10px">🤍</div><div style="font-size:14px;font-weight:700">Nu ai nicio mașină la favorite</div><div style="font-size:12px;margin-top:6px">Apasă inimioara de pe un anunț ca să-l salvezi aici.</div><button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="goTo(\'piata\')">🏪 Vezi AutoAssist Market</button></div>'; return; }
   el.innerHTML=rows.map((a,i)=>{
     const foto=(a.fotos&&a.fotos[0])||a.foto||'';
     const t=((a.brand||'')+' '+(a.model||'')+' '+(a.year||'')).trim().replace(/[<>&"]/g,'');

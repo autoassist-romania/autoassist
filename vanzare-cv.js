@@ -329,7 +329,7 @@ async function vanzSimilare(){
   document.body.insertAdjacentHTML('beforeend',`<div id="mo-similare" style="position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10000;overflow-y:auto;padding:20px 16px" onclick="if(event.target===this)this.remove()"><div style="background:var(--s1);border:1px solid var(--b2);border-radius:20px;max-width:620px;margin:0 auto;padding:22px;position:relative" onclick="event.stopPropagation()"><button onclick="document.getElementById('mo-similare').remove()" style="position:absolute;top:12px;right:12px;background:rgba(255,255,255,0.1);border:none;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px">×</button>
     <div style="font-size:20px;font-weight:900;margin-bottom:4px">🔎 Anunțuri similare</div>
     <div style="font-size:12px;color:var(--t3);margin-bottom:14px">${_rEsc(brand+' '+model+(an?' · '+an:''))} — formularul tău rămâne completat în spate.</div>
-    <div id="similare-ai" style="font-size:13px;color:var(--t3)">Se caută în Piața AutoAssist...</div>
+    <div id="similare-ai" style="font-size:13px;color:var(--t3)">Se caută în AutoAssist Market...</div>
 
   </div></div>`);
   const box=document.getElementById('similare-ai');
@@ -341,12 +341,12 @@ async function vanzSimilare(){
     if(error) throw error;
     const me=(typeof currentUser!=='undefined'&&currentUser&&currentUser.id)?String(currentUser.id):'';
     const L=(data||[]).filter(x=>String(x.user_id)!==me);
-    if(!L.length){ box.innerHTML='Încă nu sunt anunțuri similare în Piața AutoAssist. Ești printre primii — prețul tău ajută la formarea pieței.'; return; }
+    if(!L.length){ box.innerHTML='Încă nu sunt anunțuri similare în AutoAssist Market. Ești printre primii — prețul tău ajută la formarea pieței.'; return; }
     const pr=L.map(x=>Number(x.pret)).filter(Boolean).sort((a,b)=>a-b);
     const med=pr.length?pr[Math.floor(pr.length/2)]:0;
-    box.innerHTML=(pr.length?`<div style="font-size:13px;margin-bottom:10px">Prețuri în Piața AutoAssist: <strong>${pr[0].toLocaleString('ro-RO')} – ${pr[pr.length-1].toLocaleString('ro-RO')} EUR</strong> · median <strong>${med.toLocaleString('ro-RO')} EUR</strong></div>`:'')+
+    box.innerHTML=(pr.length?`<div style="font-size:13px;margin-bottom:10px">Prețuri în AutoAssist Market: <strong>${pr[0].toLocaleString('ro-RO')} – ${pr[pr.length-1].toLocaleString('ro-RO')} EUR</strong> · median <strong>${med.toLocaleString('ro-RO')} EUR</strong></div>`:'')+
       L.map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--s2);border-radius:10px;margin-bottom:6px;font-size:13px"><div><strong>${_rEsc(x.brand||'')} ${_rEsc(x.model||'')} ${x.year||''}</strong><div style="font-size:11px;color:var(--t3)">${x.km?Number(x.km).toLocaleString('ro-RO')+' km':''}${x.combustibil?' · '+_rEsc(x.combustibil):''}${x.localitate||x.judet?' · '+_rEsc(x.localitate||x.judet):''}</div></div><div style="font-weight:800;color:var(--gold);white-space:nowrap">${x.pret?Number(x.pret).toLocaleString('ro-RO')+' EUR':'-'}</div></div>`).join('');
-  }catch(e){ box.innerHTML='Nu am putut încărca anunțurile din Piața AutoAssist acum.'; }
+  }catch(e){ box.innerHTML='Nu am putut încărca anunțurile din AutoAssist Market acum.'; }
 }
 
 // ═══ PACHETE ANUNȚ: Start / Plus / Pro ═══
@@ -631,7 +631,7 @@ async function vanzPublica(){
   const km = document.getElementById('vanz-km')?.value ? Number(document.getElementById('vanz-km').value) : c.km;
   const titlu=`${brand||'Auto'} ${model||''} ${an||''} - ${km?km.toLocaleString()+' km':''} - ${pret} EUR`;
 
-  // Detalii mașină — culese din formular, ca să funcționeze filtrele din Piața Auto
+  // Detalii mașină — culese din formular, ca să funcționeze filtrele din AutoAssist Market
   const culoare = document.getElementById('vanz-culoare')?.value || null;
   const combustibil = document.getElementById('vanz-combustibil')?.value || null;
   const cutie_viteze = document.getElementById('vanz-cutie')?.value || null;
@@ -765,8 +765,8 @@ async function vanzPublica(){
         <div style="font-size:13px;font-weight:700;margin-bottom:4px">👁️ Vizualizează anunțul</div>
         <div style="font-size:12px;color:var(--t2);margin-bottom:10px">Vezi cum arată anunțul tău, cu butoane de modificare și ștergere.</div>
         <button class="btn btn-primary btn-sm btn-full" onclick="vanzVeziAnunt('${saved&&saved.id?saved.id:''}')">👁️ Previzualizează anunțul</button>
-        <div style="font-size:12px;color:var(--t2);margin:12px 0 8px">Vezi-l în Piața Auto, printre toate anunțurile, așa cum îl văd clienții.</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" style="flex:1" onclick="piataMineOpen(false)">🚗 Piața Auto</button><button class="btn btn-ghost btn-sm" style="flex:1" onclick="piataMineOpen(true)">📋 Anunțurile mele</button></div>
+        <div style="font-size:12px;color:var(--t2);margin:12px 0 8px">Vezi-l în AutoAssist Market, printre toate anunțurile, așa cum îl văd clienții.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" style="flex:1" onclick="piataMineOpen(false)">🚗 AutoAssist Market</button><button class="btn btn-ghost btn-sm" style="flex:1" onclick="piataMineOpen(true)">📋 Anunțurile mele</button></div>
       </div>
     </div>`;
 
@@ -797,7 +797,7 @@ async function vanzVeziAnunt(id){
   showAnuntModal(a,{owner:true});
 }
 
-// Piața Auto: toate anunțurile sau doar ale mele
+// AutoAssist Market: toate anunțurile sau doar ale mele
 window._piataMine=false;
 function piataMineOpen(mine){
   window._piataMine=!!mine; window._piataKeep=true;
