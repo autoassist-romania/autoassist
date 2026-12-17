@@ -320,18 +320,31 @@ function renderPieseGrid() {
   const isCustom = car.id === 'custom';
 
   if(headerEl) {
+    const chip = t => `<span style="font-size:11px;font-weight:700;color:var(--t2,#cbd5e1);background:rgba(255,255,255,0.06);border:1px solid var(--b2,rgba(255,255,255,0.1));padding:4px 10px;border-radius:20px">${t}</span>`;
+    const chips = [
+      !isCustom && car.plate ? chip('🪪 '+car.plate) : '',
+      car.fuel ? chip('⛽ '+car.fuel) : '',
+      !isCustom ? chip('📍 '+(car.km?Number(car.km).toLocaleString('ro-RO')+' km':'Km nespecificați')) : ''
+    ].join('');
     headerEl.innerHTML = `
-      <div style="display:flex;align-items:center;gap:14px;padding:16px;background:linear-gradient(135deg,rgba(79,125,255,0.1),rgba(124,92,252,0.06));border:1px solid rgba(79,125,255,0.2);border-radius:14px;margin-bottom:16px">
-        <div style="font-size:36px">${isCustom?'🔍':'🚗'}</div>
-        <div style="flex:1">
-          <div style="font-weight:800;font-size:16px;color:var(--t1)">${car.brand} ${car.model} ${car.year||''}</div>
-          <div style="font-size:12px;color:var(--t3);margin-top:2px">${isCustom?'Căutare temporară — nu e salvată în garaj':car.plate}${car.vin?' · VIN: '+car.vin:''}${car.fuel?' · '+car.fuel:''}</div>
-          ${!isCustom?`<div style="font-size:12px;color:var(--accent);margin-top:4px;font-weight:600">📍 ${car.km?Number(car.km).toLocaleString()+' km actuali':'Km nespecificați'}</div>`:''}
-          ${car.vin?`<button onclick="pieseCopiazaVin('${car.vin}')" style="margin-top:6px;font-size:11px;background:rgba(79,125,255,0.1);border:1px solid rgba(79,125,255,0.25);color:var(--accent);padding:4px 10px;border-radius:8px;cursor:pointer;font-weight:700">📋 Copiază VIN pentru căutare pe magazin</button>`:''}
+      <div style="padding:16px;background:linear-gradient(135deg,rgba(79,125,255,0.1),rgba(124,92,252,0.06));border:1px solid rgba(79,125,255,0.2);border-radius:14px;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:34px;line-height:1">${isCustom?'🔍':'🚗'}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:800;font-size:17px;color:var(--t1);line-height:1.2">${car.brand} ${car.model}${car.year?' '+car.year:''}</div>
+            ${isCustom?`<div style="font-size:12px;color:var(--t3);margin-top:3px">Căutare temporară — nu e salvată în garaj</div>`:''}
+          </div>
+          <div style="flex-shrink:0;background:${isCustom?'rgba(79,125,255,0.12)':'rgba(0,200,100,0.12)'};border:1px solid ${isCustom?'rgba(79,125,255,0.25)':'rgba(0,200,100,0.25)'};color:${isCustom?'var(--accent)':'var(--green)'};font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap">${isCustom?'🔍 Căutare':'✓ Mașina ta'}</div>
         </div>
-        <div style="text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-          <div style="background:${isCustom?'rgba(79,125,255,0.12)':'rgba(0,200,100,0.12)'};border:1px solid ${isCustom?'rgba(79,125,255,0.25)':'rgba(0,200,100,0.25)'};color:${isCustom?'var(--accent)':'var(--green)'};font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px">${isCustom?'🔍 Căutare':'✓ Mașina ta'}</div>
-          ${isCustom?`<button onclick="pieseAddCustomToGaraj()" style="background:none;border:none;color:var(--t3);font-size:10px;cursor:pointer;text-decoration:underline">Adaugă în garaj</button>`:`<button onclick="pieseResetConfig('${car.id}')" style="background:none;border:none;color:var(--t3);font-size:10px;cursor:pointer;text-decoration:underline">Resetează intervale</button>`}
+        ${chips?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${chips}</div>`:''}
+        ${car.vin?`
+        <div style="margin-top:12px;padding:12px;background:rgba(0,0,0,0.22);border:1px solid var(--b2,rgba(255,255,255,0.1));border-radius:12px">
+          <div style="font-size:10px;letter-spacing:0.08em;font-weight:700;color:var(--t3)">VIN · SERIE ȘASIU</div>
+          <div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--t1);margin-top:4px;letter-spacing:0.04em;word-break:break-all">${car.vin}</div>
+          <button onclick="pieseCopiazaVin('${car.vin}')" style="margin-top:10px;width:100%;font-size:12px;background:rgba(79,125,255,0.12);border:1px solid rgba(79,125,255,0.3);color:var(--accent);padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:700">📋 Copiază VIN pentru căutare pe magazin</button>
+        </div>`:''}
+        <div style="text-align:right;margin-top:10px">
+          ${isCustom?`<button onclick="pieseAddCustomToGaraj()" style="background:none;border:none;color:var(--t3);font-size:11px;cursor:pointer;text-decoration:underline">Adaugă în garaj</button>`:`<button onclick="pieseResetConfig('${car.id}')" style="background:none;border:none;color:var(--t3);font-size:11px;cursor:pointer;text-decoration:underline">Resetează intervale</button>`}
         </div>
       </div>`;
   }
@@ -780,6 +793,8 @@ function detectCategoryFromText(text) {
 // Fără filtrare, query-ul aducea mereu cea mai ieftină piesă din feed, care e des un brand
 // necunoscut/generic (mai ales la distribuție, amortizoare, plăcuțe frână). Preferăm un preț
 // orientativ de la o marcă recunoscută, chiar dacă nu e cea mai mică valoare din categorie.
+// Prețul orientativ din feed nu e fiabil (piese accesorii mărunte ieșeau ca preț al unui set) — dezactivat.
+const PRET_ORIENTATIV_ACTIV = false;
 const MARCI_CUNOSCUTE = [
   'bosch','febi','febi bilstein','sachs','luk','valeo','ngk','denso','mann','mann-filter','mann filter',
   'filtron','mahle','mahle original','hella','trw','ate','brembo','textar','ferodo','delphi',
@@ -830,7 +845,7 @@ async function fetchPretCandidati(catId, textCautat, carBrand) {
 // potrivire pe text) — ca prețul să difere Dacia vs Audi, nu identic. Dacă nu găsesc nimic specific mărcii,
 // cad pe rezultatul general (mai bine un preț aproximativ decât niciunul).
 async function gasestePretOrientativ(catId, textCautat, carBrand) {
-  if(typeof supabaseClient === 'undefined') return null;
+  if(!PRET_ORIENTATIV_ACTIV || typeof supabaseClient === 'undefined') return null;
   try {
     let data = null;
     // Filtrarea după marca mașinii îngustează mult eșantionul (uneori doar 1-2 produse),
